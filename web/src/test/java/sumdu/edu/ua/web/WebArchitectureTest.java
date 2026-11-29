@@ -1,0 +1,50 @@
+package sumdu.edu.ua.web;
+
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+
+/**
+ * Dependency direction rules checked on the whole application (all three modules).
+ */
+class WebArchitectureTest {
+
+  private static JavaClasses all;
+
+  @BeforeAll
+  static void importClasses() {
+    all = new ClassFileImporter()
+        .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+        .importPackages("sumdu.edu.ua");
+  }
+
+  @Test
+  void webShouldNotDependOnPersistence() {
+    noClasses()
+        .that().resideInAPackage("sumdu.edu.ua.web..")
+        .should().dependOnClassesThat().resideInAPackage("sumdu.edu.ua.persistence..")
+        .because("servlets work only with core services; wiring is done in sumdu.edu.ua.config")
+        .check(all);
+  }
+
+  @Test
+  void webShouldNotUseJdbcDirectly() {
+    noClasses()
+        .that().resideInAPackage("sumdu.edu.ua.web..")
+        .should().dependOnClassesThat().resideInAnyPackage("java.sql..", "org.h2..")
+        .check(all);
+  }
+
+  @Test
+  void coreShouldNotDependOnServletOrJdbc() {
+    noClasses()
+        .that().resideInAPackage("sumdu.edu.ua.core..")
+        .should().dependOnClassesThat().resideInAnyPackage(
+            "jakarta.servlet..", "java.sql..", "javax.sql..", "org.h2..")
+        .check(all);
+  }
+}
