@@ -3,8 +3,10 @@ package sumdu.edu.ua.persistence.jdbc;
 import sumdu.edu.ua.core.domain.Comment;
 import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
+import org.springframework.stereotype.Repository;
 import sumdu.edu.ua.core.port.CommentRepositoryPort;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -17,15 +19,23 @@ import java.util.List;
 
 /**
  * JDBC implementation of CommentRepositoryPort.
+ * Spring bean (@Repository): found by component scan, DataSource is injected via constructor.
  */
+@Repository
 public class JdbcCommentRepository implements CommentRepositoryPort {
 
   private static final String COLUMNS = "id, book_id, author, text, created_at";
 
+  private final DataSource dataSource;
+
+  public JdbcCommentRepository(DataSource dataSource) {
+    this.dataSource = dataSource;
+  }
+
   @Override
   public Comment add(long bookId, String author, String text) {
     long id;
-    try (Connection c = Db.get();
+    try (Connection c = dataSource.getConnection();
          PreparedStatement ps = c.prepareStatement(
              "insert into comments(book_id, author, text) values (?, ?, ?)",
              Statement.RETURN_GENERATED_KEYS)) {
@@ -59,7 +69,7 @@ public class JdbcCommentRepository implements CommentRepositoryPort {
     String sql = "select " + COLUMNS + " from comments" + where
         + " order by created_at desc, id desc limit ? offset ?";
 
-    try (Connection c = Db.get()) {
+    try (Connection c = dataSource.getConnection()) {
       List<Comment> items = new ArrayList<>();
       try (PreparedStatement ps = c.prepareStatement(sql)) {
         int i = bindFilters(ps, bookId, author, since);
@@ -89,7 +99,7 @@ public class JdbcCommentRepository implements CommentRepositoryPort {
 
   @Override
   public Comment findById(long commentId) {
-    try (Connection c = Db.get();
+    try (Connection c = dataSource.getConnection();
          PreparedStatement ps = c.prepareStatement(
              "select " + COLUMNS + " from comments where id = ?")) {
       ps.setLong(1, commentId);
@@ -106,7 +116,7 @@ public class JdbcCommentRepository implements CommentRepositoryPort {
 
   @Override
   public boolean delete(long bookId, long commentId) {
-    try (Connection c = Db.get();
+    try (Connection c = dataSource.getConnection();
          PreparedStatement ps = c.prepareStatement(
              "delete from comments where id = ? and book_id = ?")) {
       ps.setLong(1, commentId);

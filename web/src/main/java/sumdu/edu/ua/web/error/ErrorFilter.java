@@ -29,7 +29,11 @@ public class ErrorFilter implements Filter {
 
   private static final Logger log = LoggerFactory.getLogger(ErrorFilter.class);
 
-  private final ObjectMapper om = new ObjectMapper();
+  private final ObjectMapper om;
+
+  public ErrorFilter(ObjectMapper om) {
+    this.om = om;
+  }
 
   @Override
   public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)

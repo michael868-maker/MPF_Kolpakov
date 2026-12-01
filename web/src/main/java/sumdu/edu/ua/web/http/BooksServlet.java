@@ -6,7 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import sumdu.edu.ua.config.Beans;
+import sumdu.edu.ua.config.AppProperties;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.Comment;
 import sumdu.edu.ua.core.domain.Page;
@@ -28,13 +28,17 @@ public class BooksServlet extends HttpServlet {
 
   private static final Logger log = LoggerFactory.getLogger(BooksServlet.class);
 
-  private BookService bookService;
-  private CommentService commentService;
+  private final BookService bookService;
+  private final CommentService commentService;
+  private final AppProperties props;
 
-  @Override
-  public void init() {
-    bookService = Beans.bookService();
-    commentService = Beans.commentService();
+  /**
+   * Constructor injection: the servlet is created in ServletConfig with beans from the container.
+   */
+  public BooksServlet(BookService bookService, CommentService commentService, AppProperties props) {
+    this.bookService = bookService;
+    this.commentService = commentService;
+    this.props = props;
   }
 
   @Override
@@ -80,13 +84,14 @@ public class BooksServlet extends HttpServlet {
       sort = BookService.DEFAULT_SORT;
     }
     int page = Params.intParam(req, "page", 0);
-    int size = Params.intParam(req, "size", 10);
+    int size = Params.intParam(req, "size", props.defaultPageSize());
 
     Page<Book> result = bookService.search(q, page, size, sort);
 
     req.setAttribute("result", result);
     req.setAttribute("q", q);
     req.setAttribute("sort", sort);
+    req.setAttribute("welcome", props.welcomeMessage());
     req.getRequestDispatcher("/WEB-INF/views/books.jsp").forward(req, resp);
   }
 

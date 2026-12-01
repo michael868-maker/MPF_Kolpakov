@@ -23,11 +23,12 @@ class WebArchitectureTest {
   }
 
   @Test
-  void webShouldNotDependOnPersistence() {
+  void webAndConfigShouldNotDependOnPersistence() {
+    // with Spring DI even the configuration needs only port interfaces:
+    // @Repository beans are found by component scan
     noClasses()
-        .that().resideInAPackage("sumdu.edu.ua.web..")
+        .that().resideInAnyPackage("sumdu.edu.ua.web..", "sumdu.edu.ua.config..")
         .should().dependOnClassesThat().resideInAPackage("sumdu.edu.ua.persistence..")
-        .because("servlets work only with core services; wiring is done in sumdu.edu.ua.config")
         .check(all);
   }
 
@@ -35,16 +36,16 @@ class WebArchitectureTest {
   void webShouldNotUseJdbcDirectly() {
     noClasses()
         .that().resideInAPackage("sumdu.edu.ua.web..")
-        .should().dependOnClassesThat().resideInAnyPackage("java.sql..", "org.h2..")
+        .should().dependOnClassesThat().resideInAnyPackage("java.sql..", "javax.sql..", "org.h2..")
         .check(all);
   }
 
   @Test
-  void coreShouldNotDependOnServletOrJdbc() {
+  void coreShouldNotDependOnServletJdbcOrSpring() {
     noClasses()
         .that().resideInAPackage("sumdu.edu.ua.core..")
         .should().dependOnClassesThat().resideInAnyPackage(
-            "jakarta.servlet..", "java.sql..", "javax.sql..", "org.h2..")
+            "jakarta.servlet..", "java.sql..", "javax.sql..", "org.h2..", "org.springframework..")
         .check(all);
   }
 }

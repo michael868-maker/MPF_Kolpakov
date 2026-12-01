@@ -1,5 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!doctype html>
 <html lang="uk">
 <head>
@@ -16,6 +16,7 @@
 </head>
 <body>
 <h1>Каталог книг</h1>
+<p class="muted"><c:out value="${welcome}"/></p>
 
 <form method="get" action="<c:url value='/books'/>">
   <input name="q" value="<c:out value='${q}'/>" placeholder="Пошук за назвою або автором">
@@ -72,6 +73,6 @@
   </c:if>
 </div>
 
-<p class="muted">JSON API: <a href="<c:url value='/api/books'/>">/api/books</a></p>
+<p class="muted">JSON API: <a href="<c:url value='/api/books'/>">/api/books</a> · Інформація про застосунок і біни: <a href="<c:url value='/api/info'/>">/api/info</a></p>
 </body>
 </html>

@@ -3,8 +3,10 @@ package sumdu.edu.ua.persistence.jdbc;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
+import org.springframework.stereotype.Repository;
 import sumdu.edu.ua.core.port.CatalogRepositoryPort;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -15,8 +17,16 @@ import java.util.List;
 
 /**
  * JDBC implementation of CatalogRepositoryPort.
+ * Spring bean (@Repository): found by component scan, DataSource is injected via constructor.
  */
+@Repository
 public class JdbcBookRepository implements CatalogRepositoryPort {
+
+  private final DataSource dataSource;
+
+  public JdbcBookRepository(DataSource dataSource) {
+    this.dataSource = dataSource;
+  }
 
   @Override
   public Page<Book> search(String query, PageRequest request) {
@@ -28,7 +38,7 @@ public class JdbcBookRepository implements CatalogRepositoryPort {
         + " order by " + column(request.getSortField()) + (request.isAscending() ? " asc" : " desc")
         + ", id asc limit ? offset ?";
 
-    try (Connection c = Db.get()) {
+    try (Connection c = dataSource.getConnection()) {
       List<Book> items = new ArrayList<>();
       try (PreparedStatement ps = c.prepareStatement(sql)) {
         int i = bindQuery(ps, query);
@@ -58,7 +68,7 @@ public class JdbcBookRepository implements CatalogRepositoryPort {
 
   @Override
   public Book findById(long id) {
-    try (Connection c = Db.get();
+    try (Connection c = dataSource.getConnection();
          PreparedStatement ps = c.prepareStatement(
              "select id, title, author, pub_year from books where id = ?")) {
       ps.setLong(1, id);
@@ -75,7 +85,7 @@ public class JdbcBookRepository implements CatalogRepositoryPort {
 
   @Override
   public Book add(String title, String author, int pubYear) {
-    try (Connection c = Db.get();
+    try (Connection c = dataSource.getConnection();
          PreparedStatement ps = c.prepareStatement(
              "insert into books(title, author, pub_year) values (?, ?, ?)",
              Statement.RETURN_GENERATED_KEYS)) {

@@ -7,7 +7,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import sumdu.edu.ua.config.Beans;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.Comment;
 import sumdu.edu.ua.core.exception.NotFoundException;
@@ -31,15 +30,18 @@ public class BooksApiServlet extends HttpServlet {
   private static final Logger log = LoggerFactory.getLogger(BooksApiServlet.class);
   private static final String JSON = "application/json;charset=UTF-8";
 
-  private BookService bookService;
-  private CommentService commentService;
-  private ObjectMapper om;
+  private final BookService bookService;
+  private final CommentService commentService;
+  private final ObjectMapper om;
 
-  @Override
-  public void init() {
-    bookService = Beans.bookService();
-    commentService = Beans.commentService();
-    om = Beans.objectMapper();
+  /**
+   * Constructor injection. ObjectMapper is the bean auto-configured by Spring Boot
+   * (JavaTimeModule registered, dates written as ISO strings).
+   */
+  public BooksApiServlet(BookService bookService, CommentService commentService, ObjectMapper om) {
+    this.bookService = bookService;
+    this.commentService = commentService;
+    this.om = om;
   }
 
   @Override

@@ -45,6 +45,15 @@ class CoreArchitectureTest {
   }
 
   @Test
+  void coreShouldNotDependOnSpring() {
+    noClasses()
+        .that().resideInAPackage("sumdu.edu.ua.core..")
+        .should().dependOnClassesThat().resideInAPackage("org.springframework..")
+        .because("core services become beans via @Bean in web config, core itself stays framework-free")
+        .check(core);
+  }
+
+  @Test
   void portsShouldBeInterfaces() {
     classes()
         .that().resideInAPackage("..core.port..")
