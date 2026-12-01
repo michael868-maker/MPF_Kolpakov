@@ -1,0 +1,53 @@
+### Список книг
+GET http://localhost:8080/api/books
+
+### Query-параметри: пошук, сортування, пагінація
+GET http://localhost:8080/api/books?q=java&sort=pubYear,desc&page=0&size=5
+
+### Path-параметр: книга за id
+GET http://localhost:8080/api/books/1
+
+### Неіснуюча книга -> 404
+GET http://localhost:8080/api/books/999
+
+### Некоректний параметр -> 400
+GET http://localhost:8080/api/books?size=0
+
+### Коментарі книги
+GET http://localhost:8080/api/books/1/comments
+
+### Додати коментар -> 201
+POST http://localhost:8080/api/comments
+Content-Type: application/json
+
+{
+  "bookId": 1,
+  "author": "Student",
+  "text": "Interesting book"
+}
+
+### Порожній автор -> 400
+POST http://localhost:8080/api/comments
+Content-Type: application/json
+
+{
+  "bookId": 1,
+  "author": "",
+  "text": "No author"
+}
+
+### Додати книгу -> 201
+POST http://localhost:8080/api/books
+Content-Type: application/json
+
+{
+  "title": "Javalin in Action",
+  "author": "Student",
+  "pubYear": 2026
+}
+
+### Видалити свіжий коментар -> 204 (підставте id з відповіді POST)
+DELETE http://localhost:8080/api/books/1/comments/2
+
+### Видалити старий коментар (старший за 24 год) -> 409
+DELETE http://localhost:8080/api/books/1/comments/1

@@ -27,7 +27,7 @@ class WebArchitectureTest {
     noClasses()
         .that().resideInAPackage("sumdu.edu.ua.web..")
         .should().dependOnClassesThat().resideInAPackage("sumdu.edu.ua.persistence..")
-        .because("servlets work only with core services; wiring is done in sumdu.edu.ua.config")
+        .because("controllers work only with core services; wiring is done in sumdu.edu.ua.config")
         .check(all);
   }
 
@@ -40,11 +40,11 @@ class WebArchitectureTest {
   }
 
   @Test
-  void coreShouldNotDependOnServletOrJdbc() {
+  void coreShouldNotDependOnHttpOrJdbc() {
     noClasses()
         .that().resideInAPackage("sumdu.edu.ua.core..")
         .should().dependOnClassesThat().resideInAnyPackage(
-            "jakarta.servlet..", "java.sql..", "javax.sql..", "org.h2..")
+            "jakarta.servlet..", "io.javalin..", "java.sql..", "javax.sql..", "org.h2..")
         .check(all);
   }
 }

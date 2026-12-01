@@ -3,15 +3,14 @@ package sumdu.edu.ua.web;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import jakarta.servlet.Filter;
-import jakarta.servlet.http.HttpServlet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
- * Controllers (servlets, filters) live only in the web layer;
+ * Controllers and everything that uses Javalin live only in the web layer;
  * DAO/repositories live only in persistence.
  */
 class ControllerLocationTest {
@@ -26,19 +25,20 @@ class ControllerLocationTest {
   }
 
   @Test
-  void servletsShouldResideOnlyInWeb() {
+  void controllersShouldResideOnlyInWeb() {
     classes()
-        .that().haveSimpleNameEndingWith("Servlet")
-        .or().areAssignableTo(HttpServlet.class)
+        .that().haveSimpleNameEndingWith("Controller")
+        .or().haveSimpleNameEndingWith("Servlet")
         .should().resideInAPackage("sumdu.edu.ua.web..")
         .check(all);
   }
 
   @Test
-  void filtersShouldResideOnlyInWeb() {
-    classes()
-        .that().implement(Filter.class)
-        .should().resideInAPackage("sumdu.edu.ua.web..")
+  void onlyWebShouldUseJavalin() {
+    noClasses()
+        .that().resideOutsideOfPackage("sumdu.edu.ua.web..")
+        .should().dependOnClassesThat().resideInAPackage("io.javalin..")
+        .because("core and persistence must not know which HTTP framework is used")
         .check(all);
   }
 

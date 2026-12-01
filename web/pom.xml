@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MPF_Kolpakov/web/pom.xml : HTTP layer (servlets, JSP), packaged as WAR -->
+<!-- MPF_Kolpakov/web/pom.xml : HTTP layer on Javalin (plain Java app with main(), no WAR) -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -13,8 +13,13 @@
   </parent>
 
   <artifactId>web</artifactId>
-  <packaging>war</packaging>
+  <packaging>jar</packaging>
   <name>web</name>
+
+  <properties>
+    <javalin.version>6.2.0</javalin.version>
+    <exec.plugin.version>3.5.0</exec.plugin.version>
+  </properties>
 
   <dependencies>
     <dependency>
@@ -27,30 +32,17 @@
       <artifactId>persistence</artifactId>
     </dependency>
 
+    <!-- Javalin micro-framework (embedded Jetty inside) -->
     <dependency>
-      <groupId>jakarta.servlet</groupId>
-      <artifactId>jakarta.servlet-api</artifactId>
-      <scope>provided</scope>
+      <groupId>io.javalin</groupId>
+      <artifactId>javalin</artifactId>
+      <version>${javalin.version}</version>
     </dependency>
 
-    <!-- JSTL for JSP views (Jakarta EE 9) -->
-    <dependency>
-      <groupId>jakarta.servlet.jsp.jstl</groupId>
-      <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.glassfish.web</groupId>
-      <artifactId>jakarta.servlet.jsp.jstl</artifactId>
-    </dependency>
-
+    <!-- JSON mapper used by ctx.json() / ctx.bodyAsClass() -->
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
-    </dependency>
-    <!-- java.time.Instant -> ISO string in JSON -->
-    <dependency>
-      <groupId>com.fasterxml.jackson.datatype</groupId>
-      <artifactId>jackson-datatype-jsr310</artifactId>
     </dependency>
 
     <dependency>
@@ -64,22 +56,14 @@
   </dependencies>
 
   <build>
-    <finalName>web</finalName>
     <plugins>
+      <!-- mvn -pl web exec:java -->
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-war-plugin</artifactId>
-      </plugin>
-      <plugin>
-        <groupId>org.eclipse.jetty</groupId>
-        <artifactId>jetty-maven-plugin</artifactId>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>${exec.plugin.version}</version>
         <configuration>
-          <webApp>
-            <contextPath>/</contextPath>
-          </webApp>
-          <httpConnector>
-            <port>8080</port>
-          </httpConnector>
+          <mainClass>sumdu.edu.ua.web.JavalinBookApp</mainClass>
         </configuration>
       </plugin>
     </plugins>
