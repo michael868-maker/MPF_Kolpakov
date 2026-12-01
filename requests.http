@@ -1,0 +1,66 @@
+### Список книг (JSON)
+GET http://localhost:8080/books
+
+### Пошук, сортування, пагінація
+GET http://localhost:8080/books?q=Martin&sort=pubYear,desc&page=0&size=5
+
+### Книга з коментарями
+GET http://localhost:8080/books/1
+
+### Додати відгук -> 201
+POST http://localhost:8080/comments
+Content-Type: application/json
+
+{
+  "bookId": 1,
+  "author": "Student",
+  "text": "Interesting book"
+}
+
+### Коментарі книги
+GET http://localhost:8080/comments?bookId=1
+
+### CRUD: створити книгу -> 201 + Location
+POST http://localhost:8080/books
+Content-Type: application/json
+
+{
+  "title": "Spring in Action",
+  "author": "Craig Walls",
+  "pubYear": 2022
+}
+
+### CRUD: оновити книгу (підставте id з відповіді) -> 200
+PUT http://localhost:8080/books/13
+Content-Type: application/json
+
+{
+  "title": "Spring in Action, 6th edition",
+  "author": "Craig Walls",
+  "pubYear": 2022
+}
+
+### CRUD: видалити книгу -> 204
+DELETE http://localhost:8080/books/13
+
+### Помилка: неіснуюча книга -> 404
+GET http://localhost:8080/books/999
+
+### Помилка: id не число -> 400
+GET http://localhost:8080/books/abc
+
+### Помилка: порожній автор -> 400
+POST http://localhost:8080/comments
+Content-Type: application/json
+
+{
+  "bookId": 1,
+  "author": "",
+  "text": "No author"
+}
+
+### Помилка: видалення відгуку старшого за 24 год -> 409
+DELETE http://localhost:8080/comments/1?bookId=1
+
+### Інформація про застосунок і біни
+GET http://localhost:8080/info

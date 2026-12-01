@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MPF_Kolpakov/web/pom.xml : Spring Boot application (embedded Tomcat, servlets + JSP) -->
+<!-- MPF_Kolpakov/web/pom.xml : Spring MVC REST application (embedded Tomcat, executable jar) -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -13,7 +13,7 @@
   </parent>
 
   <artifactId>web</artifactId>
-  <packaging>war</packaging>
+  <packaging>jar</packaging>
   <name>web</name>
 
   <dependencies>
@@ -26,35 +26,23 @@
       <artifactId>persistence</artifactId>
     </dependency>
 
-    <!-- Spring Boot: IoC container + auto-configuration + embedded Tomcat + Jackson -->
+    <!-- Spring MVC + DispatcherServlet + embedded Tomcat -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
-    <!-- auto-configured DataSource (HikariCP) + running schema.sql on start -->
+    <!-- Jackson: Java objects <-> JSON (also comes with starter-web) -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <!-- auto-configured DataSource (HikariCP) + schema.sql on start -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-jdbc</artifactId>
     </dependency>
 
-    <!-- JSP support in embedded Tomcat -->
-    <dependency>
-      <groupId>org.apache.tomcat.embed</groupId>
-      <artifactId>tomcat-embed-jasper</artifactId>
-    </dependency>
-    <!-- JSTL 3.0 (Jakarta EE 10) -->
-    <dependency>
-      <groupId>jakarta.servlet.jsp.jstl</groupId>
-      <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
-      <version>3.0.0</version>
-    </dependency>
-    <dependency>
-      <groupId>org.glassfish.web</groupId>
-      <artifactId>jakarta.servlet.jsp.jstl</artifactId>
-      <version>3.0.1</version>
-    </dependency>
-
-    <!-- @SpringBootTest: checks that all beans are created and wired -->
+    <!-- @SpringBootTest + MockMvc -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
@@ -65,15 +53,7 @@
   <build>
     <finalName>web</finalName>
     <plugins>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-war-plugin</artifactId>
-        <configuration>
-          <!-- web.xml is removed: servlets are registered by Spring -->
-          <failOnMissingWebXml>false</failOnMissingWebXml>
-        </configuration>
-      </plugin>
-      <!-- mvn -pl web spring-boot:run ; also makes web.war executable (java -jar) -->
+      <!-- mvn -pl web spring-boot:run ; java -jar web/target/web.jar -->
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>

@@ -50,4 +50,24 @@ class BookServiceTest {
     assertThrows(ValidationException.class, () -> service.add("Title", "Author", 3000),
         "Future year must be rejected");
   }
+
+  @Test
+  void updateAndDeleteFollowBusinessRules() {
+    Book saved = service.add("Title", "Author", 2000);
+    Book updated = service.update(saved.getId(), " New title ", "Author", 2001);
+    assertEquals("New title", updated.getTitle(), "Title should be trimmed on update");
+    assertThrows(NotFoundException.class, () -> service.update(42, "T", "A", 2000), "Book 42 does not exist");
+    assertThrows(ValidationException.class, () -> service.update(saved.getId(), "", "A", 2000),
+        "Blank title must be rejected");
+
+    service.delete(saved.getId());
+    assertThrows(NotFoundException.class, () -> service.getById(saved.getId()), "Deleted book is gone");
+    assertThrows(NotFoundException.class, () -> service.delete(saved.getId()), "Second delete is not found");
+  }
+
+  @Test
+  void rejectsNonPositiveBookId() {
+    assertThrows(ValidationException.class, () -> service.getById(0), "id 0 is invalid");
+    assertThrows(ValidationException.class, () -> service.delete(-1), "negative id is invalid");
+  }
 }

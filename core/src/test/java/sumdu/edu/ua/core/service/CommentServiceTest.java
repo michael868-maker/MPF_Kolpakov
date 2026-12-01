@@ -90,6 +90,13 @@ class CommentServiceTest {
   }
 
   @Test
+  void rejectsNonPositiveIds() {
+    assertThrows(ValidationException.class, () -> service.delete(0, 10), "book id must be positive");
+    assertThrows(ValidationException.class, () -> service.delete(1, -5), "comment id must be positive");
+    assertThrows(ValidationException.class, () -> service.add(-1, "Ivan", "text"), "book id must be positive");
+  }
+
+  @Test
   void addToMissingBookIsNotFound() {
     assertThrows(NotFoundException.class, () -> service.add(99, "Ivan", "text"),
         "Book 99 does not exist");
@@ -156,6 +163,21 @@ class CommentServiceTest {
       Book b = new Book(data.size() + 1, title, author, pubYear);
       save(b);
       return b;
+    }
+
+    @Override
+    public Book update(long id, String title, String author, int pubYear) {
+      if (!data.containsKey(id)) {
+        return null;
+      }
+      Book b = new Book(id, title, author, pubYear);
+      save(b);
+      return b;
+    }
+
+    @Override
+    public boolean delete(long id) {
+      return data.remove(id) != null;
     }
   }
 }

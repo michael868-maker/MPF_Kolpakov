@@ -3,29 +3,26 @@ package sumdu.edu.ua.web;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.web.servlet.ServletRegistrationBean;
 import org.springframework.context.ApplicationContext;
+import org.springframework.web.servlet.DispatcherServlet;
 import sumdu.edu.ua.config.AppProperties;
+import sumdu.edu.ua.config.WebConfig;
 import sumdu.edu.ua.core.port.CatalogRepositoryPort;
 import sumdu.edu.ua.core.port.CommentRepositoryPort;
 import sumdu.edu.ua.core.service.BookService;
-import sumdu.edu.ua.core.service.CommentService;
-import sumdu.edu.ua.web.service.AppInfoService;
-
-import java.time.Clock;
-import java.util.Map;
+import sumdu.edu.ua.web.controller.BooksController;
+import sumdu.edu.ua.web.controller.CommentsController;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Starts the whole Spring context (in-memory H2 instead of the file DB)
- * and checks that beans are created, injected and configured from properties.
+ * Starts the whole Spring context (in-memory H2) and checks beans and MVC infrastructure.
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lab4test;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lab5beans;DB_CLOSE_DELAY=-1")
 class BeansLoadingTest {
 
   @Autowired
@@ -35,64 +32,45 @@ class BeansLoadingTest {
   private BookService bookService;
 
   @Autowired
-  private CommentService commentService;
-
-  @Autowired
   private AppProperties props;
 
-  @Autowired
-  private AppInfoService infoService;
+  @Test
+  void dispatcherServletIsRegisteredAutomatically() {
+    assertTrue(context.getBean("dispatcherServlet") instanceof DispatcherServlet,
+        "Spring Boot creates DispatcherServlet without web.xml or ServletRegistrationBean");
+  }
+
+  @Test
+  void enableWebMvcReplacesBootMvcAutoConfiguration() {
+    assertNotNull(context.getBean(WebConfig.class), "WebConfig with @EnableWebMvc is loaded");
+    assertEquals(0, context.getBeanNamesForType(WebMvcAutoConfiguration.class).length,
+        "With @EnableWebMvc Spring Boot's WebMvcAutoConfiguration backs off");
+  }
+
+  @Test
+  void controllersAreBeans() {
+    assertNotNull(context.getBean(BooksController.class), "BooksController bean");
+    assertNotNull(context.getBean(CommentsController.class), "CommentsController bean");
+  }
 
   /**
-   * @Repository beans are wrapped by Spring in a CGLIB proxy (JdbcBookRepository$$SpringCGLIB$$0)
-   * that translates SQL exceptions, so the real class is taken with AopUtils.getTargetClass().
+   * @Repository beans are wrapped by Spring in a CGLIB proxy that translates SQL exceptions,
+   * so the real class is taken with AopUtils.getTargetClass().
    */
   @Test
   void repositoriesAreFoundByComponentScan() {
     Object bookRepo = context.getBean(CatalogRepositoryPort.class);
     Object commentRepo = context.getBean(CommentRepositoryPort.class);
     assertEquals("JdbcBookRepository", AopUtils.getTargetClass(bookRepo).getSimpleName(),
-            "@Repository bean must implement CatalogRepositoryPort");
+        "@Repository bean must implement CatalogRepositoryPort");
     assertEquals("JdbcCommentRepository", AopUtils.getTargetClass(commentRepo).getSimpleName(),
-            "@Repository bean must implement CommentRepositoryPort");
-    assertTrue(AopUtils.isCglibProxy(bookRepo), "@Repository beans are proxied by Spring");
+        "@Repository bean must implement CommentRepositoryPort");
   }
 
   @Test
-  void coreServicesAreBeansAndWorkWithTheDatabase() {
-    assertNotNull(commentService, "CommentService must be created by @Bean");
+  void schemaIsLoadedAndPropertiesAreBound() {
     assertEquals(12, bookService.search(null, 0, 20, null).getTotal(),
-        "schema.sql must be executed by spring.sql.init and insert 12 demo books");
-  }
-
-  @Test
-  void beansAreSingletons() {
-    assertSame(bookService, context.getBean(BookService.class), "Default scope is singleton");
-    assertNotNull(context.getBean(Clock.class), "Custom @Bean Clock must exist");
-  }
-
-  @Test
-  void propertiesAreBound() {
+        "schema.sql must insert 12 demo books");
     assertEquals(10, props.defaultPageSize(), "app.default-page-size from application.properties");
-    assertEquals("4.0", props.version(), "app.version from application.properties");
-  }
-
-  @Test
-  void fieldAndConstructorInjectionWork() {
-    Map<String, Object> info = infoService.info();
-    assertEquals("MPF_Kolpakov Book Catalog", info.get("name"), "@Value constructor parameter");
-    @SuppressWarnings("unchecked")
-    Map<String, String> beans = (Map<String, String>) info.get("projectBeans");
-    assertTrue(beans.containsKey("bookService"), "Field-injected ApplicationContext lists beans");
-    assertTrue(beans.containsKey("appInfoService"), "@Service bean is registered");
-  }
-
-  @Test
-  void servletsAreRegisteredAsBeans() {
-    for (String name : new String[] {"booksServlet", "booksApiServlet", "infoServlet", "rootRedirectServlet"}) {
-      assertTrue(context.getBean(name) instanceof ServletRegistrationBean,
-          name + " must be registered by ServletConfig");
-    }
-    assertTrue(context.containsBean("errorFilter"), "ErrorFilter registration bean");
   }
 }

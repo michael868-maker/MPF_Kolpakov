@@ -104,6 +104,35 @@ public class JdbcBookRepository implements CatalogRepositoryPort {
     }
   }
 
+  @Override
+  public Book update(long id, String title, String author, int pubYear) {
+    try (Connection c = dataSource.getConnection();
+         PreparedStatement ps = c.prepareStatement(
+             "update books set title = ?, author = ?, pub_year = ? where id = ?")) {
+      ps.setString(1, title);
+      ps.setString(2, author);
+      ps.setInt(3, pubYear);
+      ps.setLong(4, id);
+      if (ps.executeUpdate() == 0) {
+        return null;
+      }
+      return new Book(id, title, author, pubYear);
+    } catch (SQLException e) {
+      throw new IllegalStateException("DB error while updating book " + id, e);
+    }
+  }
+
+  @Override
+  public boolean delete(long id) {
+    try (Connection c = dataSource.getConnection();
+         PreparedStatement ps = c.prepareStatement("delete from books where id = ?")) {
+      ps.setLong(1, id);
+      return ps.executeUpdate() > 0;
+    } catch (SQLException e) {
+      throw new IllegalStateException("DB error while deleting book " + id, e);
+    }
+  }
+
   /**
    * Maps a validated sort field to a column name (whitelist, never raw user input in SQL).
    */

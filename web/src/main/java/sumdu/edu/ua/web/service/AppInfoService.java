@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Information about the running application (GET /api/info).
+ * Information about the running application (GET /info).
  * Shows both kinds of injection and the bean lifecycle callbacks.
  */
 @Service

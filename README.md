@@ -1,59 +1,51 @@
-# MPF_Kolpakov — Лабораторна 4: Spring Core & Boot (IoC / DI)
+# MPF_Kolpakov — Лабораторна 5: Spring MVC (REST-контролери)
 
-Проєкт Лаб 2 (core / persistence / web, сервлети + JSP) переведено на Spring Boot 3.3:
-об'єкти створює і зв'язує IoC-контейнер Spring, налаштування — в `application.properties`.
+Застосунок Лаб 4 (Spring Boot + сервлети) переведено на архітектуру Spring MVC без шару View:
+сервлети замінено контролерами `@RestController`, запити маршрутизує `DispatcherServlet`, відповіді — JSON.
 
-Історія: Лаб 1 — тег `lab1`, Лаб 2 — тег `lab2`, Лаб 3 (Javalin) — гілка `lab3-javalin`, Лаб 4 — `main`.
+Історія: Лаб 1 — тег `lab1`, Лаб 2 — `lab2`, Лаб 3 (Javalin) — гілка `lab3-javalin`, Лаб 4 — тег `lab4`, Лаб 5 — `main`.
 
-## Модулі та біни
+## Структура модуля web
 
-| Модуль | Що змінилось | Біни |
-|---|---|---|
-| `core` | без змін, без залежності від Spring (перевіряє ArchUnit) | — (сервіси реєструються через `@Bean`) |
-| `persistence` | репозиторії отримують `DataSource` через конструктор; `Db`/`DbInit` видалено | `@Repository JdbcBookRepository`, `@Repository JdbcCommentRepository` |
-| `web` | `web.xml` видалено, запуск через `main()` з `@SpringBootApplication` | `@Configuration CoreConfig` (`@Bean BookService`, `CommentService`, `Clock`), `@Configuration ServletConfig` (сервлети, фільтр), `@Service AppInfoService`, `@Component StartupReport`, `AppProperties` (`@ConfigurationProperties`) |
+| Пакет | Класи |
+|---|---|
+| `web` | `AppInit` — `@SpringBootApplication`, `main()` |
+| `config` | `WebConfig` (`@Configuration @EnableWebMvc`, `WebMvcConfigurer`), `CoreConfig` (`@Bean` сервіси core), `AppProperties` |
+| `web.controller` | `BooksController`, `CommentsController`, `InfoController` (`@RestController`) |
+| `web.error` | `GlobalExceptionHandler` (`@RestControllerAdvice`) |
+| `web.interceptor` | `RequestLoggingInterceptor` (`HandlerInterceptor`) |
+| `web.dto` | `BookRequest`, `CommentRequest`, `BookDetailsResponse`, `ApiError` |
 
-Ін'єкція: через конструктор — сервлети, сервіси, репозиторії, `StartupReport`; через поле — `@Autowired ApplicationContext` в `AppInfoService`.
-Життєвий цикл: `@PostConstruct` / `@PreDestroy` в `AppInfoService`.
-
-## Версії
-
-JDK 17, Maven 3.9.x, Spring Boot 3.3.4 (Spring 6.1, вбудований Tomcat 10.1), JSTL 3.0, H2 2.2.224, HikariCP, JUnit 5, ArchUnit 1.3.0.
+`core` — моделі, порти, сервіси (додано update/delete книги, перевірку id > 0); `persistence` — JDBC/H2 (`@Repository`).
 
 ## Збірка та запуск (з кореня проєкту)
 
 ```bash
-mvn clean install                 # збірка + тести (ArchUnit, unit, @SpringBootTest)
-mvn -pl web spring-boot:run       # запуск
+mvn clean install                 # збірка + тести (unit, ArchUnit, @SpringBootTest, MockMvc)
+mvn -pl web spring-boot:run       # або: java -jar web/target/web.jar
 ```
 
-або `java -jar web/target/web.war` (виконуваний WAR із вбудованим Tomcat).
+БД: `jdbc:h2:file:./data/library;AUTO_SERVER=TRUE` (для `spring-boot:run` — папка `web/data`).
 
-У IntelliJ: запустити `main()` класу `sumdu.edu.ua.web.AppInit`, у Run Configuration вказати
-Working directory = папка модуля `web` (потрібно, щоб Tomcat знайшов JSP у `src/main/webapp`).
+## Маршрути
 
-- Каталог: http://localhost:8080/books
-- Інформація про застосунок і біни: http://localhost:8080/api/info
-- JSON API: http://localhost:8080/api/books
-
-## Налаштування (`web/src/main/resources/application.properties`)
-
-| Параметр | Значення |
-|---|---|
-| `spring.application.name` | `MPF_Kolpakov Book Catalog` |
-| `server.port` | `8080` |
-| `spring.datasource.url` | `jdbc:h2:file:./data/library;AUTO_SERVER=TRUE` (файл у папці запуску, для `spring-boot:run` — `web/data`) |
-| `spring.sql.init.mode` | `always` — `schema.sql` з модуля persistence виконується при старті |
-| `app.version`, `app.author`, `app.default-page-size`, `app.welcome-message` | власні параметри → `AppProperties` |
-
-## Ендпоїнти
-
-| Метод | URL | Опис |
+| Метод | URL | Відповідь |
 |---|---|---|
-| GET | `/books?q=&page=&size=&sort=` | HTML-каталог (розмір сторінки за замовчуванням — `app.default-page-size`) |
-| GET | `/books/{id}` | сторінка книги з коментарями |
-| POST | `/books/{id}/comments`, `/books/{id}/comments/{cid}/delete` | додати / видалити коментар |
-| GET | `/api/books`, `/api/books/{id}`, `/api/books/{id}/comments` | JSON API |
-| POST | `/api/books`, `/api/books/{id}/comments` | 201 |
-| DELETE | `/api/books/{id}/comments/{cid}` | 204 / 404 / 409 |
-| GET | `/api/info` | назва, версія, параметри з properties і список бінів проєкту |
+| GET | `/books?q=&page=&size=&sort=` | 200, сторінка книг (JSON) |
+| GET | `/books/{id}` | 200, книга + коментарі; 404; 400 (id не число або ≤ 0) |
+| POST | `/books` | 201 + `Location`, тіло `{"title","author","pubYear"}` |
+| PUT | `/books/{id}` | 200 / 400 / 404 |
+| DELETE | `/books/{id}` | 204 / 404 (коментарі видаляються каскадно) |
+| GET | `/comments?bookId=&author=&since=&page=&size=` | 200 / 404 |
+| POST | `/comments` | 201, тіло `{"bookId","author","text"}` |
+| DELETE | `/comments/{id}?bookId=` | 204 / 404 / 409 (старший за 24 год) |
+| GET | `/info` | параметри застосунку і біни |
+| GET | `/` | redirect → `/books` |
+
+Помилки (`GlobalExceptionHandler`): 400, 404, 405, 409, 500 у форматі
+
+```json
+{"timestamp":"2026-12-01T14:00:00Z","status":404,"error":"Not Found","message":"Book 999 not found","path":"/books/999"}
+```
+
+Готові запити — у файлі `requests.http` (IntelliJ HTTP Client) або для Postman / curl.

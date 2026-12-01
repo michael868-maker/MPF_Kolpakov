@@ -20,4 +20,14 @@ public interface CatalogRepositoryPort {
   Book findById(long id);
 
   Book add(String title, String author, int pubYear);
+
+  /**
+   * Returns the updated book or null when it does not exist.
+   */
+  Book update(long id, String title, String author, int pubYear);
+
+  /**
+   * Returns true when a row was deleted (comments are removed by ON DELETE CASCADE).
+   */
+  boolean delete(long id);
 }

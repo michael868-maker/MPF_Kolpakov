@@ -3,15 +3,18 @@ package sumdu.edu.ua.web;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import jakarta.servlet.Filter;
 import jakarta.servlet.http.HttpServlet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.stereotype.Controller;
 import org.springframework.stereotype.Repository;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
  * Where each kind of class / bean is allowed to live.
@@ -28,19 +31,28 @@ class ControllerLocationTest {
   }
 
   @Test
-  void servletsShouldResideOnlyInWeb() {
+  void controllersShouldResideInWebController() {
     classes()
-        .that().haveSimpleNameEndingWith("Servlet")
-        .or().areAssignableTo(HttpServlet.class)
-        .should().resideInAPackage("sumdu.edu.ua.web..")
+        .that().areAnnotatedWith(RestController.class)
+        .or().areAnnotatedWith(Controller.class)
+        .or().haveSimpleNameEndingWith("Controller")
+        .should().resideInAPackage("sumdu.edu.ua.web.controller..")
         .check(all);
   }
 
   @Test
-  void filtersShouldResideOnlyInWeb() {
+  void noServletsAnymore() {
+    noClasses()
+        .should().beAssignableTo(HttpServlet.class)
+        .because("HTTP requests are handled by Spring MVC controllers via DispatcherServlet")
+        .check(all);
+  }
+
+  @Test
+  void exceptionHandlersShouldResideInWebError() {
     classes()
-        .that().implement(Filter.class)
-        .should().resideInAPackage("sumdu.edu.ua.web..")
+        .that().areAnnotatedWith(RestControllerAdvice.class)
+        .should().resideInAPackage("sumdu.edu.ua.web.error..")
         .check(all);
   }
 
