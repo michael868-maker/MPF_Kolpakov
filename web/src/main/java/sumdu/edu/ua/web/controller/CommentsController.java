@@ -2,29 +2,23 @@ package sumdu.edu.ua.web.controller;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sumdu.edu.ua.core.domain.Comment;
-import sumdu.edu.ua.core.domain.Page;
+import sumdu.edu.ua.core.exception.BusinessRuleException;
 import sumdu.edu.ua.core.exception.ValidationException;
 import sumdu.edu.ua.core.service.CommentService;
-import sumdu.edu.ua.web.dto.CommentRequest;
-
-import java.time.Instant;
 
 /**
- * Comments (replaces the comment part of BooksServlet / BooksApiServlet).
+ * Comment forms on book.html. After each action -> redirect back to the book page
+ * with a flash message (shown once after the redirect).
  */
-@RestController
-@RequestMapping("/comments")
+@Controller
+@RequestMapping("/books/{bookId}/comments")
 public class CommentsController {
 
   private static final Logger log = LoggerFactory.getLogger(CommentsController.class);
@@ -36,38 +30,38 @@ public class CommentsController {
   }
 
   /**
-   * GET /comments?bookId=1&author=&since=2026-12-01T00:00:00Z&page=&size=
-   */
-  @GetMapping
-  public Page<Comment> getComments(@RequestParam long bookId,
-                                   @RequestParam(required = false) String author,
-                                   @RequestParam(required = false) Instant since,
-                                   @RequestParam(defaultValue = "0") int page,
-                                   @RequestParam(defaultValue = "20") int size) {
-    return commentService.list(bookId, author, since, page, size);
-  }
-
-  /**
-   * POST /comments - add a comment, 201 Created + the saved comment.
+   * POST /books/{bookId}/comments (author, text)
    */
   @PostMapping
-  public ResponseEntity<Comment> addComment(@RequestBody CommentRequest request) {
-    if (request.bookId() == null) {
-      throw new ValidationException("bookId is required");
+  public String add(@PathVariable long bookId,
+                    @RequestParam(defaultValue = "") String author,
+                    @RequestParam(defaultValue = "") String text,
+                    RedirectAttributes redirect) {
+    try {
+      Comment c = commentService.add(bookId, author, text);
+      log.info("Comment created: id={}, bookId={}, author='{}', length={}",
+          c.getId(), c.getBookId(), c.getAuthor(), c.getText().length());
+      redirect.addFlashAttribute("flashKey", "flash.commentAdded");
+    } catch (ValidationException e) {
+      redirect.addFlashAttribute("errorKey", "error.commentInvalid");
+      redirect.addFlashAttribute("errorDetail", e.getMessage());
     }
-    Comment c = commentService.add(request.bookId(), request.author(), request.text());
-    log.info("Comment created: id={}, bookId={}, author='{}', length={}",
-        c.getId(), c.getBookId(), c.getAuthor(), c.getText().length());
-    return ResponseEntity.status(HttpStatus.CREATED).body(c);
+    return "redirect:/books/" + bookId;
   }
 
   /**
-   * DELETE /comments/{commentId}?bookId=1 - 204; 404 not found; 409 older than 24 hours.
+   * POST /books/{bookId}/comments/{commentId}/delete - HTML forms have only GET/POST
    */
-  @DeleteMapping("/{commentId}")
-  public ResponseEntity<Void> deleteComment(@PathVariable long commentId, @RequestParam long bookId) {
-    Comment c = commentService.delete(bookId, commentId);
-    log.info("Comment deleted: id={}, bookId={}, author='{}'", c.getId(), c.getBookId(), c.getAuthor());
-    return ResponseEntity.noContent().build();
+  @PostMapping("/{commentId}/delete")
+  public String delete(@PathVariable long bookId, @PathVariable long commentId, RedirectAttributes redirect) {
+    try {
+      Comment c = commentService.delete(bookId, commentId);
+      log.info("Comment deleted: id={}, bookId={}", c.getId(), c.getBookId());
+      redirect.addFlashAttribute("flashKey", "flash.commentDeleted");
+    } catch (BusinessRuleException e) {
+      log.warn("Comment {} of book {} not deleted: {}", commentId, bookId, e.getMessage());
+      redirect.addFlashAttribute("errorKey", "error.commentTooOld");
+    }
+    return "redirect:/books/" + bookId;
   }
 }

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{error.title})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+  <!-- used by ErrorPageAdvice and by Spring Boot's BasicErrorController (unknown URLs) -->
+  <h1 th:text="${status} + ' ' + ${error}">404 Not Found</h1>
+  <p th:if="${messageKey}" th:text="#{${messageKey}}">Not found</p>
+  <p th:unless="${messageKey}" th:text="#{error.generic}">Something went wrong</p>
+  <p class="muted" th:if="${detail}" th:text="${detail}">Detail</p>
+  <p class="muted" th:text="${path}">/path</p>
+  <p><a class="button" th:href="@{/books}" th:text="#{book.back}">Back</a></p>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

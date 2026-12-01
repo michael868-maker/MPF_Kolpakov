@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<footer th:fragment="footer">
+  <span th:text="#{footer.text}">MPF · Spring Boot + Thymeleaf</span>
+  · <span th:text="#{footer.locale(${#locale})}">Locale: uk</span>
+</footer>
+</body>
+</html>

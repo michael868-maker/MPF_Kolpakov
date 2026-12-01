@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(${book.title})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+  <p><a th:href="@{/books}" th:text="#{book.back}">Back</a></p>
+
+  <h1 th:text="${book.title}">Title</h1>
+  <p><i th:text="${book.author}">Author</i>, <span th:text="${book.pubYear}">1900</span></p>
+
+  <div class="flash ok" th:if="${flashKey}" th:text="#{${flashKey}}">Saved</div>
+  <div class="flash err" th:if="${errorKey}">
+    <span th:text="#{${errorKey}}">Error</span>
+    <span class="muted" th:if="${errorDetail}" th:text="'(' + ${errorDetail} + ')'"></span>
+  </div>
+
+  <h2 th:text="#{comments.title(${#lists.size(comments)})}">Comments</h2>
+  <p class="empty" th:if="${#lists.isEmpty(comments)}" th:text="#{comments.empty}">No comments</p>
+
+  <ul class="comments" th:unless="${#lists.isEmpty(comments)}">
+    <li th:each="c : ${comments}">
+      <b th:text="${c.author} + ':'">Author:</b>
+      <span th:text="${c.text}">Text</span>
+      <span class="muted" th:text="${c.createdAt}">01.12.2026 10:00</span>
+      <form class="inline" method="post"
+            th:action="@{/books/{bookId}/comments/{id}/delete(bookId=${book.id},id=${c.id})}">
+        <button type="submit" th:text="#{comments.delete}">Delete</button>
+      </form>
+    </li>
+  </ul>
+  <p class="muted" th:text="#{comments.rule}">Rule</p>
+
+  <h2 th:text="#{comments.add}">Add comment</h2>
+  <form class="card" method="post" th:action="@{/books/{id}/comments(id=${book.id})}">
+    <input name="author" th:placeholder="#{comments.author}" required maxlength="64">
+    <textarea name="text" rows="3" th:placeholder="#{comments.text}" required maxlength="1000"></textarea>
+    <div><button class="button" type="submit" th:text="#{form.add}">Add</button></div>
+  </form>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

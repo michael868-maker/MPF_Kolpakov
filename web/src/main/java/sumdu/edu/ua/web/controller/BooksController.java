@@ -1,33 +1,33 @@
 package sumdu.edu.ua.web.controller;
 
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sumdu.edu.ua.config.AppProperties;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.Comment;
 import sumdu.edu.ua.core.domain.Page;
+import sumdu.edu.ua.core.exception.ValidationException;
 import sumdu.edu.ua.core.service.BookService;
 import sumdu.edu.ua.core.service.CommentService;
-import sumdu.edu.ua.web.dto.BookDetailsResponse;
-import sumdu.edu.ua.web.dto.BookRequest;
-
-import java.net.URI;
+import sumdu.edu.ua.web.form.BookForm;
+import sumdu.edu.ua.web.form.CommentView;
 
 /**
- * Books (replaces BooksServlet + BooksApiServlet).
- * @RestController = @Controller + @ResponseBody: return values are written as JSON by Jackson.
+ * MVC controller: methods put data into Model and return a view name;
+ * Thymeleaf renders templates/{name}.html into HTML.
  */
-@RestController
+@Controller
 @RequestMapping("/books")
 public class BooksController {
 
@@ -37,7 +37,6 @@ public class BooksController {
   private final CommentService commentService;
   private final AppProperties props;
 
-  // constructor injection: Spring passes beans from the context
   public BooksController(BookService bookService, CommentService commentService, AppProperties props) {
     this.bookService = bookService;
     this.commentService = commentService;
@@ -45,57 +44,68 @@ public class BooksController {
   }
 
   /**
-   * GET /books?q=&page=&size=&sort= - page of books (JSON).
+   * GET /books?q=&page=&size=&sort= -> books.html
    */
   @GetMapping
-  public Page<Book> getBooks(@RequestParam(required = false) String q,
-                             @RequestParam(defaultValue = "0") int page,
-                             @RequestParam(required = false) Integer size,
-                             @RequestParam(defaultValue = BookService.DEFAULT_SORT) String sort) {
+  public String list(@RequestParam(required = false) String q,
+                     @RequestParam(defaultValue = "0") int page,
+                     @RequestParam(required = false) Integer size,
+                     @RequestParam(defaultValue = BookService.DEFAULT_SORT) String sort,
+                     Model model) {
     int pageSize = props.defaultPageSize();
     if (size != null) {
       pageSize = size;
     }
-    return bookService.search(q, page, pageSize, sort);
+    Page<Book> result = bookService.search(q, page, pageSize, sort);
+
+    model.addAttribute("books", result.getItems());   // collection for th:each
+    model.addAttribute("result", result);             // pagination info
+    model.addAttribute("q", q);
+    model.addAttribute("sort", sort);
+    return "books";
   }
 
   /**
-   * GET /books/{id} - one book with its comments.
+   * GET /books/add -> empty form (book-form.html)
+   */
+  @GetMapping("/add")
+  public String showAddForm(Model model) {
+    model.addAttribute("bookForm", new BookForm());
+    return "book-form";
+  }
+
+  /**
+   * POST /books/add - form binding: request parameters -> BookForm, then validation.
+   * Errors -> the same form with messages; success -> redirect (Post/Redirect/Get).
+   */
+  @PostMapping("/add")
+  public String addBook(@Valid @ModelAttribute("bookForm") BookForm form,
+                        BindingResult result,
+                        RedirectAttributes redirect) {
+    if (result.hasErrors()) {
+      return "book-form";
+    }
+    try {
+      Book saved = bookService.add(form.getTitle(), form.getAuthor(), form.getPubYear());
+      log.info("Book created: id={}, title='{}'", saved.getId(), saved.getTitle());
+      redirect.addFlashAttribute("flashKey", "flash.bookAdded");
+      return "redirect:/books";
+    } catch (ValidationException e) {
+      // business rule from core (e.g. year in the future) -> global form error
+      result.reject("error.bookInvalid", new Object[] {e.getMessage()}, e.getMessage());
+      return "book-form";
+    }
+  }
+
+  /**
+   * GET /books/{id} -> book.html (book + comments + comment form)
    */
   @GetMapping("/{id}")
-  public BookDetailsResponse getBook(@PathVariable long id) {
+  public String bookPage(@PathVariable long id, Model model) {
     Book book = bookService.getById(id);
     Page<Comment> comments = commentService.list(id, null, null, 0, 50);
-    return new BookDetailsResponse(book, comments);
-  }
-
-  /**
-   * POST /books - create, 201 Created + Location header.
-   */
-  @PostMapping
-  public ResponseEntity<Book> addBook(@RequestBody BookRequest request) {
-    Book saved = bookService.add(request.title(), request.author(), request.pubYear());
-    log.info("Book created: id={}, title='{}'", saved.getId(), saved.getTitle());
-    return ResponseEntity.created(URI.create("/books/" + saved.getId())).body(saved);
-  }
-
-  /**
-   * PUT /books/{id} - update, 200 OK.
-   */
-  @PutMapping("/{id}")
-  public Book updateBook(@PathVariable long id, @RequestBody BookRequest request) {
-    Book updated = bookService.update(id, request.title(), request.author(), request.pubYear());
-    log.info("Book updated: id={}, title='{}'", updated.getId(), updated.getTitle());
-    return updated;
-  }
-
-  /**
-   * DELETE /books/{id} - delete with its comments, 204 No Content.
-   */
-  @DeleteMapping("/{id}")
-  public ResponseEntity<Void> deleteBook(@PathVariable long id) {
-    bookService.delete(id);
-    log.info("Book deleted: id={}", id);
-    return ResponseEntity.noContent().build();
+    model.addAttribute("book", book);
+    model.addAttribute("comments", comments.getItems().stream().map(CommentView::new).toList());
+    return "book";
   }
 }

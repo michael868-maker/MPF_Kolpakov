@@ -1,0 +1,133 @@
+package sumdu.edu.ua.web;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+/**
+ * Pages rendered by Thymeleaf: list, form binding, conditional elements, i18n, error page.
+ */
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lab6pages;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+class ThymeleafPagesTest {
+
+  private static final String UK = "uk";
+
+  @Autowired
+  private MockMvc mvc;
+
+  @Test
+  void booksPageRendersCollection() throws Exception {
+    mvc.perform(get("/books").header(HttpHeaders.ACCEPT_LANGUAGE, UK))
+        .andExpect(status().isOk())
+        .andExpect(view().name("books"))
+        .andExpect(model().attributeExists("books", "result"))
+        .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+        .andExpect(content().string(containsString("Каталог книг")))
+        .andExpect(content().string(containsString("Кобзар")));
+  }
+
+  @Test
+  void emptyResultShowsNoBooksMessage() throws Exception {
+    mvc.perform(get("/books").param("q", "zzz-no-such-book").header(HttpHeaders.ACCEPT_LANGUAGE, UK))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Немає книг")));
+  }
+
+  @Test
+  void languageFollowsAcceptLanguageHeader() throws Exception {
+    mvc.perform(get("/books").header(HttpHeaders.ACCEPT_LANGUAGE, "en"))
+        .andExpect(content().string(containsString("Books catalog")));
+    mvc.perform(get("/books").header(HttpHeaders.ACCEPT_LANGUAGE, "fr"))
+        .andExpect(content().string(containsString("Catalogue des livres")));
+  }
+
+  @Test
+  void langParameterSwitchesLanguageAndSetsCookie() throws Exception {
+    mvc.perform(get("/books").param("lang", "en").header(HttpHeaders.ACCEPT_LANGUAGE, UK))
+        .andExpect(status().isOk())
+        .andExpect(cookie().exists("lang"))
+        .andExpect(content().string(containsString("Books catalog")));
+  }
+
+  @Test
+  void addFormIsBoundToBookForm() throws Exception {
+    mvc.perform(get("/books/add").header(HttpHeaders.ACCEPT_LANGUAGE, UK))
+        .andExpect(status().isOk())
+        .andExpect(view().name("book-form"))
+        .andExpect(model().attributeExists("bookForm"))
+        .andExpect(content().string(containsString("name=\"title\"")))
+        .andExpect(content().string(containsString("Нова книга")));
+  }
+
+  @Test
+  void validFormAddsBookAndRedirects() throws Exception {
+    mvc.perform(post("/books/add")
+            .param("title", "Spring in Action")
+            .param("author", "Craig Walls")
+            .param("pubYear", "2022"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/books"))
+        .andExpect(flash().attribute("flashKey", "flash.bookAdded"));
+
+    mvc.perform(get("/books").param("q", "Spring in Action"))
+        .andExpect(content().string(containsString("Craig Walls")));
+  }
+
+  @Test
+  void invalidFormIsShownAgainWithErrors() throws Exception {
+    mvc.perform(post("/books/add")
+            .header(HttpHeaders.ACCEPT_LANGUAGE, UK)
+            .param("title", "")
+            .param("author", "Someone")
+            .param("pubYear", "1999"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("book-form"))
+        .andExpect(model().attributeHasFieldErrors("bookForm", "title"))
+        .andExpect(content().string(containsString("Вкажіть назву книги")))
+        .andExpect(content().string(containsString("value=\"Someone\"")));
+  }
+
+  @Test
+  void bookPageShowsComments() throws Exception {
+    mvc.perform(get("/books/1").header(HttpHeaders.ACCEPT_LANGUAGE, UK))
+        .andExpect(status().isOk())
+        .andExpect(view().name("book"))
+        .andExpect(content().string(containsString("Архів")));
+  }
+
+  @Test
+  void commentFormsRedirectWithFlashMessages() throws Exception {
+    mvc.perform(post("/books/2/comments").param("author", "Student").param("text", "Interesting book"))
+        .andExpect(redirectedUrl("/books/2"))
+        .andExpect(flash().attribute("flashKey", "flash.commentAdded"));
+
+    // seeded comment #1 is 2 days old -> 24-hour rule
+    mvc.perform(post("/books/1/comments/1/delete"))
+        .andExpect(redirectedUrl("/books/1"))
+        .andExpect(flash().attribute("errorKey", "error.commentTooOld"));
+  }
+
+  @Test
+  void unknownBookShowsErrorPage() throws Exception {
+    mvc.perform(get("/books/999").header(HttpHeaders.ACCEPT_LANGUAGE, UK))
+        .andExpect(status().isNotFound())
+        .andExpect(view().name("error"))
+        .andExpect(content().string(containsString("не знайдено")));
+  }
+}

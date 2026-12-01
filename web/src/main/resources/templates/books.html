@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{title.books})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+  <h1 th:text="#{title.books}">Каталог книг</h1>
+
+  <div class="flash ok" th:if="${flashKey}" th:text="#{${flashKey}}">Saved</div>
+
+  <form class="search" method="get" th:action="@{/books}">
+    <input name="q" th:value="${q}" th:placeholder="#{search.placeholder}">
+    <select name="sort">
+      <option value="id,asc" th:selected="${sort == 'id,asc'}" th:text="#{sort.default}">Default</option>
+      <option value="title,asc" th:selected="${sort == 'title,asc'}" th:text="#{sort.titleAsc}">Title</option>
+      <option value="author,asc" th:selected="${sort == 'author,asc'}" th:text="#{sort.authorAsc}">Author</option>
+      <option value="pubYear,desc" th:selected="${sort == 'pubYear,desc'}" th:text="#{sort.newest}">Newest</option>
+      <option value="pubYear,asc" th:selected="${sort == 'pubYear,asc'}" th:text="#{sort.oldest}">Oldest</option>
+    </select>
+    <button class="button" type="submit" th:text="#{search.button}">Find</button>
+  </form>
+
+  <p class="muted" th:text="#{books.found(${result.total})}">Found: 12</p>
+
+  <!-- th:if / th:unless: message when the collection is empty, otherwise the table -->
+  <p class="empty" th:if="${#lists.isEmpty(books)}" th:text="#{label.noBooks}">Немає книг</p>
+
+  <table th:unless="${#lists.isEmpty(books)}">
+    <thead>
+    <tr>
+      <th>#</th>
+      <th th:text="#{label.title}">Title</th>
+      <th th:text="#{label.author}">Author</th>
+      <th th:text="#{label.year}">Year</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="book, row : ${books}">
+      <td th:text="${result.page * result.size + row.count}">1</td>
+      <td><a th:href="@{/books/{id}(id=${book.id})}" th:text="${book.title}">Title</a></td>
+      <td th:text="${book.author}">Author</td>
+      <td th:text="${book.pubYear}">1900</td>
+    </tr>
+    </tbody>
+  </table>
+
+  <div class="pager" th:if="${result.totalPages > 1}">
+    <a th:if="${result.hasPrevious}"
+       th:href="@{/books(q=${q},sort=${sort},size=${result.size},page=${result.page - 1})}"
+       th:text="#{pager.prev}">Prev</a>
+    <span th:text="#{pager.info(${result.page + 1}, ${result.totalPages})}">Page 1 of 2</span>
+    <a th:if="${result.hasNext}"
+       th:href="@{/books(q=${q},sort=${sort},size=${result.size},page=${result.page + 1})}"
+       th:text="#{pager.next}">Next</a>
+  </div>
+
+  <p><a class="button" th:href="@{/books/add}" th:text="#{label.addBook}">Add book</a></p>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

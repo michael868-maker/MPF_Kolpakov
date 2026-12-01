@@ -1,51 +1,44 @@
-# MPF_Kolpakov — Лабораторна 5: Spring MVC (REST-контролери)
+# MPF_Kolpakov — Лабораторна 6: Thymeleaf у Spring MVC
 
-Застосунок Лаб 4 (Spring Boot + сервлети) переведено на архітектуру Spring MVC без шару View:
-сервлети замінено контролерами `@RestController`, запити маршрутизує `DispatcherServlet`, відповіді — JSON.
+Застосунок Лаб 5 (REST-контролери, JSON) переведено на серверний рендеринг HTML:
+контролери `@Controller` повертають імена представлень, Thymeleaf будує сторінки з даних `Model`.
+Модулі `core` і `persistence` — без змін.
 
-Історія: Лаб 1 — тег `lab1`, Лаб 2 — `lab2`, Лаб 3 (Javalin) — гілка `lab3-javalin`, Лаб 4 — тег `lab4`, Лаб 5 — `main`.
+Історія: Лаб 1 — тег `lab1`, Лаб 2 — `lab2`, Лаб 3 — гілка `lab3-javalin`, Лаб 4 — `lab4`, Лаб 5 — `lab5`, Лаб 6 — `main`.
 
-## Структура модуля web
+## Сторінки
 
-| Пакет | Класи |
-|---|---|
-| `web` | `AppInit` — `@SpringBootApplication`, `main()` |
-| `config` | `WebConfig` (`@Configuration @EnableWebMvc`, `WebMvcConfigurer`), `CoreConfig` (`@Bean` сервіси core), `AppProperties` |
-| `web.controller` | `BooksController`, `CommentsController`, `InfoController` (`@RestController`) |
-| `web.error` | `GlobalExceptionHandler` (`@RestControllerAdvice`) |
-| `web.interceptor` | `RequestLoggingInterceptor` (`HandlerInterceptor`) |
-| `web.dto` | `BookRequest`, `CommentRequest`, `BookDetailsResponse`, `ApiError` |
+| URL | Контролер → шаблон | Що показує |
+|---|---|---|
+| GET `/books?q=&sort=&page=&size=` | `BooksController.list` → `books.html` | таблиця книг (`th:each`), пошук, сортування, пагінація; «Немає книг» (`th:if`/`th:unless`) |
+| GET `/books/add` | `showAddForm` → `book-form.html` | форма з прив'язкою до `BookForm` (`th:object`, `th:field`) |
+| POST `/books/add` | `addBook` | валідація (`@Valid` + `BindingResult`) → помилки на формі або redirect на `/books` |
+| GET `/books/{id}` | `bookPage` → `book.html` | книга, відгуки, форма відгуку, кнопки видалення |
+| POST `/books/{id}/comments`, `/books/{id}/comments/{cid}/delete` | `CommentsController` | додавання / видалення відгуку + flash-повідомлення |
+| будь-яка помилка | `ErrorPageAdvice` → `error.html` | 400 / 404 / 409 / 500 локалізованою мовою |
+| GET `/info` | `InfoController` (`@RestController`) | JSON: параметри і біни |
 
-`core` — моделі, порти, сервіси (додано update/delete книги, перевірку id > 0); `persistence` — JDBC/H2 (`@Repository`).
+Фрагменти: `templates/fragments/header.html` (`head(pageTitle)`, `header` — навігація і перемикач мов), `templates/fragments/footer.html`.
+Підключення: `th:replace="~{fragments/header :: header}"`.
+
+## Локалізація
+
+- `messages.properties` — українська (за замовчуванням), `messages_en.properties`, `messages_fr.properties`; кодування UTF-8.
+- Мова визначається так: параметр `?lang=uk|en|fr` (запам'ятовується в cookie `lang`, `LocaleChangeInterceptor` + `CookieLocaleResolver`) → інакше мова браузера (`Accept-Language`) → для мов без файлу — українська.
+- Повідомлення валідації форми — також у `messages*.properties` (`NotBlank.bookForm.title` тощо).
+
+> IntelliJ: Settings → Editor → File Encodings → *Default encoding for properties files* = **UTF-8**,
+> інакше IDE може зіпсувати кирилицю при редагуванні `messages.properties`.
 
 ## Збірка та запуск (з кореня проєкту)
 
 ```bash
 mvn clean install                 # збірка + тести (unit, ArchUnit, @SpringBootTest, MockMvc)
-mvn -pl web spring-boot:run       # або: java -jar web/target/web.jar
+mvn -pl web spring-boot:run       # або java -jar web/target/web.jar
 ```
 
-БД: `jdbc:h2:file:./data/library;AUTO_SERVER=TRUE` (для `spring-boot:run` — папка `web/data`).
+Відкрити: http://localhost:8080/books, http://localhost:8080/books?lang=en, http://localhost:8080/books/add
 
-## Маршрути
+## Версії
 
-| Метод | URL | Відповідь |
-|---|---|---|
-| GET | `/books?q=&page=&size=&sort=` | 200, сторінка книг (JSON) |
-| GET | `/books/{id}` | 200, книга + коментарі; 404; 400 (id не число або ≤ 0) |
-| POST | `/books` | 201 + `Location`, тіло `{"title","author","pubYear"}` |
-| PUT | `/books/{id}` | 200 / 400 / 404 |
-| DELETE | `/books/{id}` | 204 / 404 (коментарі видаляються каскадно) |
-| GET | `/comments?bookId=&author=&since=&page=&size=` | 200 / 404 |
-| POST | `/comments` | 201, тіло `{"bookId","author","text"}` |
-| DELETE | `/comments/{id}?bookId=` | 204 / 404 / 409 (старший за 24 год) |
-| GET | `/info` | параметри застосунку і біни |
-| GET | `/` | redirect → `/books` |
-
-Помилки (`GlobalExceptionHandler`): 400, 404, 405, 409, 500 у форматі
-
-```json
-{"timestamp":"2026-12-01T14:00:00Z","status":404,"error":"Not Found","message":"Book 999 not found","path":"/books/999"}
-```
-
-Готові запити — у файлі `requests.http` (IntelliJ HTTP Client) або для Postman / curl.
+JDK 17, Maven 3.9.x, Spring Boot 3.3.4 (Spring MVC 6.1, Thymeleaf 3.1, Hibernate Validator 8), H2 2.2.224, JUnit 5, ArchUnit 1.3.0.

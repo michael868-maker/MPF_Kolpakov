@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{title.addBook})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+  <h1 th:text="#{title.addBook}">Add book</h1>
+
+  <!-- form binding: th:object = model attribute, th:field = its property (name, id, value) -->
+  <form class="card" method="post" th:action="@{/books/add}" th:object="${bookForm}">
+
+    <div class="flash err" th:if="${#fields.hasGlobalErrors()}">
+      <p th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</p>
+    </div>
+
+    <label for="title" th:text="#{label.title}">Title</label>
+    <input type="text" th:field="*{title}" th:errorclass="invalid" maxlength="255">
+    <p class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Title error</p>
+
+    <label for="author" th:text="#{label.author}">Author</label>
+    <input type="text" th:field="*{author}" th:errorclass="invalid" maxlength="255">
+    <p class="field-error" th:if="${#fields.hasErrors('author')}" th:errors="*{author}">Author error</p>
+
+    <label for="pubYear" th:text="#{label.year}">Year</label>
+    <input type="number" th:field="*{pubYear}" th:errorclass="invalid">
+    <p class="field-error" th:if="${#fields.hasErrors('pubYear')}" th:errors="*{pubYear}">Year error</p>
+
+    <div>
+      <button class="button" type="submit" th:text="#{form.add}">Add</button>
+      <a th:href="@{/books}" th:text="#{form.cancel}">Cancel</a>
+    </div>
+  </form>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
