@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <!-- Shared fragments: <head> with styles and the navigation header. Not a page by itself. -->
 
 <head th:fragment="head(pageTitle)">
@@ -33,6 +33,13 @@
     .field-error { color: #d33; margin: 0 0 .4rem; font-size: .9rem; }
     ul.comments li { margin: .5rem 0; }
     form.inline { display: inline; }
+    .auth { display: flex; gap: .6rem; align-items: center; }
+    .auth .who { font-size: .9rem; }
+    .badge { font-size: .75rem; padding: .05rem .4rem; border-radius: 4px; background: #eef2f7; color: #1f3b5c; }
+    .badge.admin { background: #fff1cc; color: #7a5300; }
+    button.link { background: none; border: 0; color: #1f6feb; cursor: pointer; font-size: 1rem; padding: 0; }
+    button.danger { background: #d33; color: #fff; border: 0; border-radius: 6px; padding: .45rem .9rem; cursor: pointer; font-size: 1rem; }
+    .actions { display: flex; gap: .6rem; align-items: center; margin: .6rem 0; }
     footer { margin-top: 2rem; border-top: 1px solid #eee; padding-top: .6rem; font-size: .85rem; color: #888; }
   </style>
 </head>
@@ -41,10 +48,29 @@
 <header th:fragment="header">
   <nav>
     <span class="brand">MPF</span>
-    <a th:href="@{/books}" th:text="#{nav.books}">Books</a>
-    <a th:href="@{/books/add}" th:text="#{nav.addBook}">Add book</a>
-    <a th:href="@{/users}" th:text="#{nav.users}">Users</a>
+    <th:block sec:authorize="isAuthenticated()">
+      <a th:href="@{/books}" th:text="#{nav.books}">Books</a>
+      <a sec:authorize="hasRole('ADMIN')" th:href="@{/books/add}" th:text="#{nav.addBook}">Add book</a>
+      <a th:href="@{/users}" th:text="#{nav.users}">Users</a>
+    </th:block>
   </nav>
+  <!-- current user and logout: only for authenticated users; login/register: only for guests -->
+  <div class="auth">
+    <th:block sec:authorize="isAuthenticated()">
+      <span class="who">
+        <span th:text="#{auth.user}">User</span>: <b sec:authentication="name">student</b>
+        <span class="badge admin" sec:authorize="hasRole('ADMIN')">ADMIN</span>
+        <span class="badge" sec:authorize="hasRole('USER')">USER</span>
+      </span>
+      <form class="inline" method="post" th:action="@{/logout}">
+        <button class="link" type="submit" th:text="#{auth.logout}">Logout</button>
+      </form>
+    </th:block>
+    <th:block sec:authorize="!isAuthenticated()">
+      <a th:href="@{/login}" th:text="#{auth.login}">Login</a>
+      <a th:href="@{/register}" th:text="#{auth.register}">Register</a>
+    </th:block>
+  </div>
   <div class="lang">
     <span th:text="#{nav.language}">Language</span>:
     <a href="?lang=uk" th:classappend="${#locale.language == 'uk'} ? 'active'">UA</a>

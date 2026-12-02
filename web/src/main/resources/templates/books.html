@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:lang="${#locale.language}">
 <head th:replace="~{fragments/header :: head(#{title.books})}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
@@ -35,6 +35,7 @@
       <th th:text="#{label.title}">Title</th>
       <th th:text="#{label.author}">Author</th>
       <th th:text="#{label.year}">Year</th>
+      <th sec:authorize="hasRole('ADMIN')" th:text="#{label.actions}">Actions</th>
     </tr>
     </thead>
     <tbody>
@@ -43,6 +44,14 @@
       <td><a th:href="@{/books/{id}(id=${book.id})}" th:text="${book.title}">Title</a></td>
       <td th:text="${book.author}">Author</td>
       <td th:text="${book.pubYear}">1900</td>
+      <!-- admin buttons: not rendered at all for USER -->
+      <td sec:authorize="hasRole('ADMIN')">
+        <a th:href="@{/books/{id}/edit(id=${book.id})}" th:text="#{book.edit}">Edit</a>
+        <form class="inline" method="post" th:action="@{/books/{id}/delete(id=${book.id})}"
+              th:data-confirm="#{book.deleteConfirm}" onsubmit="return confirm(this.dataset.confirm)">
+          <button class="link" type="submit" th:text="#{book.delete}">Delete</button>
+        </form>
+      </td>
     </tr>
     </tbody>
   </table>
@@ -57,7 +66,7 @@
        th:text="#{pager.next}">Next</a>
   </div>
 
-  <p><a class="button" th:href="@{/books/add}" th:text="#{label.addBook}">Add book</a></p>
+  <p sec:authorize="hasRole('ADMIN')"><a class="button" th:href="@{/books/add}" th:text="#{label.addBook}">Add book</a></p>
 </main>
 
 <footer th:replace="~{fragments/footer :: footer}"></footer>

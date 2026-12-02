@@ -6,9 +6,12 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -21,14 +24,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Pages rendered by Thymeleaf: list, form binding, conditional elements, i18n, error page.
+ * Since Lab 9 all pages need a login: the class runs as ADMIN (@WithMockUser), POST requests carry csrf().
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:lab6pages;DB_CLOSE_DELAY=-1",
-        // tests never send real e-mails, even if MAIL_USERNAME is set in the shell
-        "spring.mail.username=",
-        "app.mail.admin="
+    "spring.datasource.url=jdbc:h2:mem:lab9pages;DB_CLOSE_DELAY=-1",
+    // tests never send real e-mails, even if MAIL_USERNAME is set in the shell
+    "spring.mail.username=",
+    "app.mail.admin="
 })
 @AutoConfigureMockMvc
+@WithMockUser(username = "admin", roles = "ADMIN")
 class ThymeleafPagesTest {
 
   private static final String UK = "uk";
@@ -82,7 +87,7 @@ class ThymeleafPagesTest {
 
   @Test
   void validFormAddsBookAndRedirects() throws Exception {
-    mvc.perform(post("/books/add")
+    mvc.perform(post("/books/add").with(csrf())
             .param("title", "Spring in Action")
             .param("author", "Craig Walls")
             .param("pubYear", "2022"))
@@ -98,7 +103,7 @@ class ThymeleafPagesTest {
 
   @Test
   void invalidFormIsShownAgainWithErrors() throws Exception {
-    mvc.perform(post("/books/add")
+    mvc.perform(post("/books/add").with(csrf())
             .header(HttpHeaders.ACCEPT_LANGUAGE, UK)
             .param("title", "")
             .param("author", "Someone")
@@ -120,12 +125,13 @@ class ThymeleafPagesTest {
 
   @Test
   void commentFormsRedirectWithFlashMessages() throws Exception {
-    mvc.perform(post("/books/2/comments").param("author", "Student").param("text", "Interesting book"))
+    mvc.perform(post("/books/2/comments").with(user("student").roles("USER")).with(csrf())
+            .param("text", "Interesting book"))
         .andExpect(redirectedUrl("/books/2"))
         .andExpect(flash().attribute("flashKey", "flash.commentAdded"));
 
     // seeded comment #1 is 2 days old -> 24-hour rule
-    mvc.perform(post("/books/1/comments/1/delete"))
+    mvc.perform(post("/books/1/comments/1/delete").with(csrf()))
         .andExpect(redirectedUrl("/books/1"))
         .andExpect(flash().attribute("errorKey", "error.commentTooOld"));
   }
@@ -167,7 +173,7 @@ class ThymeleafPagesTest {
   void unknownBookShowsErrorPage() throws Exception {
     mvc.perform(get("/books/999").header(HttpHeaders.ACCEPT_LANGUAGE, UK))
         .andExpect(status().isNotFound())
-        .andExpect(view().name("error"))
+        .andExpect(view().name("error/404"))
         .andExpect(content().string(containsString("не знайдено")));
   }
 }

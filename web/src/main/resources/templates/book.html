@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:lang="${#locale.language}">
 <head th:replace="~{fragments/header :: head(${book.title})}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
@@ -9,6 +9,14 @@
 
   <h1 th:text="${book.title}">Title</h1>
   <p><i th:text="${book.author}">Author</i>, <span th:text="${book.pubYear}">1900</span></p>
+
+  <div class="actions" sec:authorize="hasRole('ADMIN')">
+    <a class="button" th:href="@{/books/{id}/edit(id=${book.id})}" th:text="#{book.edit}">Edit</a>
+    <form class="inline" method="post" th:action="@{/books/{id}/delete(id=${book.id})}"
+          th:data-confirm="#{book.deleteConfirm}" onsubmit="return confirm(this.dataset.confirm)">
+      <button class="danger" type="submit" th:text="#{book.delete}">Delete</button>
+    </form>
+  </div>
 
   <div class="flash ok" th:if="${flashKey}" th:text="#{${flashKey}}">Saved</div>
   <div class="flash" th:if="${mailKey}" th:classappend="${mailKey == 'flash.mailSent'} ? 'ok' : 'err'"
@@ -29,28 +37,28 @@
       </b>
       <span th:text="${c.text}">Text</span>
       <span class="muted" th:text="${c.createdAt}">01.12.2026 10:00</span>
-      <form class="inline" method="post"
+      <form class="inline" method="post" sec:authorize="hasRole('ADMIN')"
             th:action="@{/books/{bookId}/comments/{id}/delete(bookId=${book.id},id=${c.id})}">
         <button type="submit" th:text="#{comments.delete}">Delete</button>
       </form>
     </li>
   </ul>
-  <p class="muted" th:text="#{comments.rule}">Rule</p>
+  <p class="muted" sec:authorize="hasRole('ADMIN')" th:text="#{comments.rule}">Rule</p>
 
-  <h2 th:text="#{mail.title}">E-mail</h2>
-  <p>
-    <a th:href="@{/books/{id}/mail-preview(id=${book.id})}" target="_blank" th:text="#{mail.preview}">Preview</a>
-  </p>
-  <form method="post" th:action="@{/books/{id}/mail(id=${book.id})}">
-    <button class="button" type="submit" th:text="#{mail.send}">Send</button>
-  </form>
+  <th:block sec:authorize="hasRole('ADMIN')">
+    <h2 th:text="#{mail.title}">E-mail</h2>
+    <p>
+      <a th:href="@{/books/{id}/mail-preview(id=${book.id})}" target="_blank" th:text="#{mail.preview}">Preview</a>
+    </p>
+    <form method="post" th:action="@{/books/{id}/mail(id=${book.id})}">
+      <button class="button" type="submit" th:text="#{mail.send}">Send</button>
+    </form>
+  </th:block>
 
   <h2 th:text="#{comments.add}">Add comment</h2>
   <form class="card" method="post" th:action="@{/books/{id}/comments(id=${book.id})}">
-    <label for="author" th:text="#{comments.user}">User</label>
-    <select id="author" name="author" required>
-      <option th:each="u : ${users}" th:value="${u.username}" th:text="${u.username}">student</option>
-    </select>
+    <!-- the author is the logged-in user (Principal), no select any more -->
+    <p class="muted"><span th:text="#{comments.user}">User</span>: <b sec:authentication="name">student</b></p>
     <textarea name="text" rows="3" th:placeholder="#{comments.text}" required maxlength="1000"></textarea>
     <div><button class="button" type="submit" th:text="#{form.add}">Add</button></div>
   </form>

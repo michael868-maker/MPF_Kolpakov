@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{auth.login})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+  <h1 th:text="#{auth.loginTitle}">Sign in</h1>
+
+  <!-- ?error and ?logout are added by Spring Security (failureUrl / logoutSuccessUrl) -->
+  <div class="flash err" th:if="${param.error}" th:text="#{auth.badCredentials}">Wrong username or password</div>
+  <div class="flash ok" th:if="${param.logout}" th:text="#{auth.loggedOut}">You have been logged out</div>
+
+  <!-- POST /login is processed by UsernamePasswordAuthenticationFilter; th:action adds the CSRF token -->
+  <form class="card" method="post" th:action="@{/login}">
+    <label for="username" th:text="#{auth.username}">Username</label>
+    <input type="text" id="username" name="username" required autofocus autocomplete="username">
+
+    <label for="password" th:text="#{auth.password}">Password</label>
+    <input type="password" id="password" name="password" required autocomplete="current-password">
+
+    <div><button class="button" type="submit" th:text="#{auth.signIn}">Sign in</button></div>
+  </form>
+
+  <p><span th:text="#{auth.noAccount}">No account?</span>
+    <a th:href="@{/register}" th:text="#{auth.register}">Register</a></p>
+  <p class="muted" th:text="#{auth.demo}">Demo: admin / admin123, student / student123</p>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

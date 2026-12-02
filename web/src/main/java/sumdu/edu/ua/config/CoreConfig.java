@@ -4,7 +4,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import sumdu.edu.ua.core.port.CatalogRepositoryPort;
 import sumdu.edu.ua.core.port.CommentRepositoryPort;
+import sumdu.edu.ua.core.port.PasswordHasher;
 import sumdu.edu.ua.core.port.UserRepositoryPort;
+import sumdu.edu.ua.core.port.VerificationMailPort;
 import sumdu.edu.ua.core.service.BookService;
 import sumdu.edu.ua.core.service.CommentService;
 import sumdu.edu.ua.core.service.UserService;
@@ -40,8 +42,11 @@ public class CoreConfig {
     return new CommentService(commentRepo, bookRepo, clock);
   }
 
+  /**
+   * PasswordHasher (BCrypt) and VerificationMailPort (MailService) are implemented in the web module.
+   */
   @Bean
-  public UserService userService(UserRepositoryPort userRepo) {
-    return new UserService(userRepo);
+  public UserService userService(UserRepositoryPort userRepo, PasswordHasher hasher, VerificationMailPort mail) {
+    return new UserService(userRepo, hasher, mail);
   }
 }

@@ -48,7 +48,7 @@ class JpaAdaptersTest {
 
   @Test
   void flywayAppliedAllMigrations() {
-    assertEquals(3, flyway.info().applied().length, "V1__init, V2__users, V3__seed_data");
+    assertEquals(4, flyway.info().applied().length, "V1__init, V2__users, V3__seed_data, V4__security");
   }
 
   @Test
@@ -102,6 +102,26 @@ class JpaAdaptersTest {
     assertFalse(comments.delete(999, 1), "comment 1 does not belong to book 999");
     assertTrue(comments.delete(1, 1), "comment 1 belongs to book 1");
     assertNull(comments.findById(1), "deleted");
+  }
+
+  @Test
+  void accountLifecycle() {
+    User created = users.create("newbie", "newbie@mail.com", "$2a$10$hash", "USER", false, "code-123");
+    assertFalse(created.isEnabled(), "disabled until confirmed");
+    assertEquals("newbie", users.findByVerificationToken("code-123").getUsername(), "found by code");
+    assertEquals("newbie", users.findByEmail("NEWBIE@mail.com").getUsername(), "email lookup ignores case");
+
+    assertTrue(users.activate(created.getId()), "activated");
+    assertTrue(users.findById(created.getId()).isEnabled(), "enabled");
+    assertNull(users.findByVerificationToken("code-123"), "code is cleared");
+  }
+
+  @Test
+  void seededUsersGotEmailsAndPlainDemoPasswords() {
+    User admin = users.findByUsername("admin");
+    assertEquals("admin@bookapp.local", admin.getEmail(), "V4 fills e-mails");
+    assertEquals("{noop}admin123", admin.getPasswordHash(), "re-hashed by the app on start");
+    assertTrue(admin.isEnabled(), "existing users stay enabled");
   }
 
   @Test

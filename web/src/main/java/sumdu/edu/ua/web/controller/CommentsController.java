@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.security.Principal;
 import sumdu.edu.ua.core.domain.Comment;
 import sumdu.edu.ua.core.exception.BusinessRuleException;
 import sumdu.edu.ua.core.exception.ValidationException;
@@ -30,15 +32,16 @@ public class CommentsController {
   }
 
   /**
-   * POST /books/{bookId}/comments (author, text)
+   * POST /books/{bookId}/comments (text). The author is the logged-in user (Principal),
+   * so the comment is linked to their account.
    */
   @PostMapping
   public String add(@PathVariable long bookId,
-                    @RequestParam(defaultValue = "") String author,
                     @RequestParam(defaultValue = "") String text,
+                    Principal principal,
                     RedirectAttributes redirect) {
     try {
-      Comment c = commentService.add(bookId, author, text);
+      Comment c = commentService.add(bookId, principal.getName(), text);
       log.info("Comment created: id={}, bookId={}, author='{}', length={}",
           c.getId(), c.getBookId(), c.getAuthor(), c.getText().length());
       redirect.addFlashAttribute("flashKey", "flash.commentAdded");

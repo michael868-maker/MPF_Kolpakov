@@ -9,6 +9,8 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import sumdu.edu.ua.config.AppMailProperties;
 import sumdu.edu.ua.core.domain.Book;
+import sumdu.edu.ua.core.domain.User;
+import sumdu.edu.ua.core.port.VerificationMailPort;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -16,10 +18,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Builds the "new book" HTML letter with FreeMarker and sends it through SMTP (Gmail).
+ * Builds HTML letters with FreeMarker and sends them through SMTP (Gmail):
+ * "new book" for the administrator and "confirm your e-mail" for new users.
  */
 @Service
-public class MailService {
+public class MailService implements VerificationMailPort {
 
   private static final Logger log = LoggerFactory.getLogger(MailService.class);
   private static final String TEMPLATE = "new_book.ftl";
@@ -71,6 +74,29 @@ public class MailService {
   public void sendNewBookEmail(Book book, List<String> comments) {
     String html = renderNewBookEmail(book, comments);
     sendHtml(props.admin(), SUBJECT + book.getTitle(), html);
+  }
+
+  /**
+   * Registration letter with the link /confirm?code=... (core port VerificationMailPort).
+   * Returns false when mail is not configured or sending failed - then core activates the account at once.
+   */
+  @Override
+  public boolean sendVerification(User user, String verificationCode) {
+    String link = props.baseUrl() + "/confirm?code=" + verificationCode;
+    if (from == null || from.isBlank()) {
+      log.warn("Mail is not configured: account '{}' is activated without e-mail confirmation", user.getUsername());
+      return false;
+    }
+    Map<String, Object> model = new HashMap<>();
+    model.put("username", user.getUsername());
+    model.put("confirmUrl", link);
+    model.put("logoUrl", props.logoUrl());
+    try {
+      sendHtml(user.getEmail(), "Підтвердження реєстрації в BookApp", templateProcessor.process("verify_account.ftl", model));
+      return true;
+    } catch (RuntimeException e) {
+      return false;
+    }
   }
 
   public void sendHtml(String to, String subject, String html) {

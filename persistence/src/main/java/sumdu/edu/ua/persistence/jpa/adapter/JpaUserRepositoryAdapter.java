@@ -10,7 +10,7 @@ import sumdu.edu.ua.persistence.jpa.repository.UserJpaRepository;
 import java.util.List;
 
 /**
- * Implements the user port with Spring Data JPA. The password is not copied into the domain model.
+ * Implements the user port with Spring Data JPA.
  */
 @Repository
 @Transactional(readOnly = true)
@@ -33,11 +33,49 @@ public class JpaUserRepositoryAdapter implements UserRepositoryPort {
   }
 
   @Override
+  public User findByEmail(String email) {
+    return repo.findByEmailIgnoreCase(email).map(JpaUserRepositoryAdapter::toDomain).orElse(null);
+  }
+
+  @Override
+  public User findByVerificationToken(String token) {
+    return repo.findByVerificationToken(token).map(JpaUserRepositoryAdapter::toDomain).orElse(null);
+  }
+
+  @Override
   public List<User> findAll() {
     return repo.findAllByOrderByUsernameAsc().stream().map(JpaUserRepositoryAdapter::toDomain).toList();
   }
 
+  @Override
+  @Transactional
+  public User create(String username, String email, String passwordHash, String role, boolean enabled,
+                     String verificationToken) {
+    return toDomain(repo.save(new UserEntity(username, email, passwordHash, role, enabled, verificationToken)));
+  }
+
+  /**
+   * Dirty checking: the changed fields are written at commit.
+   */
+  @Override
+  @Transactional
+  public boolean activate(long id) {
+    UserEntity entity = repo.findById(id).orElse(null);
+    if (entity == null) {
+      return false;
+    }
+    entity.setEnabled(true);
+    entity.setVerificationToken(null);
+    return true;
+  }
+
+  @Override
+  @Transactional
+  public void updatePassword(long id, String passwordHash) {
+    repo.findById(id).ifPresent(entity -> entity.setPassword(passwordHash));
+  }
+
   static User toDomain(UserEntity e) {
-    return new User(e.getId(), e.getUsername(), e.getRole());
+    return new User(e.getId(), e.getUsername(), e.getEmail(), e.getRole(), e.getPassword(), e.isEnabled());
   }
 }

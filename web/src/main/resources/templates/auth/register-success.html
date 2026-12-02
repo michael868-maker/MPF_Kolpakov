@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{auth.register})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+  <h1 th:text="#{auth.registered(${username})}">Account created</h1>
+  <p class="flash ok" th:if="${confirmationSent}" th:text="#{auth.checkMail(${email})}">Check your e-mail</p>
+  <p class="flash ok" th:unless="${confirmationSent}" th:text="#{auth.activatedNoMail}">Account is active</p>
+  <p><a class="button" th:href="@{/login}" th:text="#{auth.signIn}">Sign in</a></p>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

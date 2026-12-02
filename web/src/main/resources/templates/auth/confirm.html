@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{auth.confirmTitle})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+  <h1 th:text="#{auth.confirmTitle}">E-mail confirmation</h1>
+  <p class="flash ok" th:if="${ok}" th:text="#{auth.confirmOk}">Account activated</p>
+  <p class="flash err" th:unless="${ok}" th:text="#{auth.confirmFailed}">Invalid code</p>
+  <p><a class="button" th:href="@{/login}" th:text="#{auth.signIn}">Sign in</a></p>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

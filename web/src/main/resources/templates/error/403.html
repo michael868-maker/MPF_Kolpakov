@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{error.forbiddenTitle})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+  <h1>403 Forbidden</h1>
+  <p th:text="#{error.forbidden}">You do not have permission to open this page</p>
+  <p class="muted" sec:authorize="isAuthenticated()">
+    <span th:text="#{auth.user}">User</span>: <b sec:authentication="name">student</b>,
+    <span th:text="#{auth.roles}">roles</span>: <span sec:authentication="authorities">[ROLE_USER]</span>
+  </p>
+  <p><a class="button" th:href="@{/books}" th:text="#{book.back}">Back</a></p>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
