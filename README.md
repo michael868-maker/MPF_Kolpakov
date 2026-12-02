@@ -1,44 +1,51 @@
-# MPF_Kolpakov — Лабораторна 6: Thymeleaf у Spring MVC
+# MPF_Kolpakov — Лабораторна 7: FreeMarker + HTML-листи через Gmail SMTP
 
-Застосунок Лаб 5 (REST-контролери, JSON) переведено на серверний рендеринг HTML:
-контролери `@Controller` повертають імена представлень, Thymeleaf будує сторінки з даних `Model`.
-Модулі `core` і `persistence` — без змін.
+Сторінки застосунку, як і в Лаб 6, рендерить Thymeleaf. FreeMarker використовується лише для HTML-листів:
+після додавання книги через форму `/books/add` адміністратор отримує лист «Нова книга в каталозі».
 
-Історія: Лаб 1 — тег `lab1`, Лаб 2 — `lab2`, Лаб 3 — гілка `lab3-javalin`, Лаб 4 — `lab4`, Лаб 5 — `lab5`, Лаб 6 — `main`.
+Історія: Лаб 1 — тег `lab1`, Лаб 2 — `lab2`, Лаб 3 — гілка `lab3-javalin`, Лаб 4 — `lab4`, Лаб 5 — `lab5`, Лаб 6 — `lab6`, Лаб 7 — `main`.
 
-## Сторінки
+## Що додано (модуль web)
 
-| URL | Контролер → шаблон | Що показує |
-|---|---|---|
-| GET `/books?q=&sort=&page=&size=` | `BooksController.list` → `books.html` | таблиця книг (`th:each`), пошук, сортування, пагінація; «Немає книг» (`th:if`/`th:unless`) |
-| GET `/books/add` | `showAddForm` → `book-form.html` | форма з прив'язкою до `BookForm` (`th:object`, `th:field`) |
-| POST `/books/add` | `addBook` | валідація (`@Valid` + `BindingResult`) → помилки на формі або redirect на `/books` |
-| GET `/books/{id}` | `bookPage` → `book.html` | книга, відгуки, форма відгуку, кнопки видалення |
-| POST `/books/{id}/comments`, `/books/{id}/comments/{cid}/delete` | `CommentsController` | додавання / видалення відгуку + flash-повідомлення |
-| будь-яка помилка | `ErrorPageAdvice` → `error.html` | 400 / 404 / 409 / 500 локалізованою мовою |
-| GET `/info` | `InfoController` (`@RestController`) | JSON: параметри і біни |
+| Файл | Призначення |
+|---|---|
+| `config/EmailFreemarkerConfig` | окрема `freemarker.template.Configuration` для листів: `classpath:/mail-templates/`, UTF-8, HTML-екранування |
+| `config/AppMailProperties` | `app.mail.*`: отримувач, адреса застосунку, URL логотипу, рік «раритетності» |
+| `web/mail/EmailTemplateProcessor` | шаблон + модель → HTML |
+| `web/mail/MailService` | модель листа, рендеринг, відправка через `JavaMailSender` (`MimeMessageHelper`, HTML) |
+| `web/controller/BooksController` | після збереження книги викликає `MailService` (помилка пошти не ламає додавання) |
+| `web/controller/BookMailController` | `GET /books/{id}/mail-preview` — лист у браузері; `POST /books/{id}/mail` — надіслати лист про будь-яку книгу |
+| `resources/mail-templates/new_book.ftl` | лист: змінні, `<#if>` «Раритетне видання!», `<#list>` відгуків, дата `yyyy-MM-dd HH:mm`, кнопка |
+| `resources/mail-templates/layout/header.ftl`, `footer.ftl` | логотип (raw GitHub URL), панель, футер «BookApp © рік» |
+| `resources/static/img/logo.png` | логотип, який лист завантажує з GitHub |
 
-Фрагменти: `templates/fragments/header.html` (`head(pageTitle)`, `header` — навігація і перемикач мов), `templates/fragments/footer.html`.
-Підключення: `th:replace="~{fragments/header :: header}"`.
+## Налаштування пошти (секрети — лише в змінних середовища)
 
-## Локалізація
-
-- `messages.properties` — українська (за замовчуванням), `messages_en.properties`, `messages_fr.properties`; кодування UTF-8.
-- Мова визначається так: параметр `?lang=uk|en|fr` (запам'ятовується в cookie `lang`, `LocaleChangeInterceptor` + `CookieLocaleResolver`) → інакше мова браузера (`Accept-Language`) → для мов без файлу — українська.
-- Повідомлення валідації форми — також у `messages*.properties` (`NotBlank.bookForm.title` тощо).
-
-> IntelliJ: Settings → Editor → File Encodings → *Default encoding for properties files* = **UTF-8**,
-> інакше IDE може зіпсувати кирилицю при редагуванні `messages.properties`.
-
-## Збірка та запуск (з кореня проєкту)
-
-```bash
-mvn clean install                 # збірка + тести (unit, ArchUnit, @SpringBootTest, MockMvc)
-mvn -pl web spring-boot:run       # або java -jar web/target/web.jar
+```powershell
+$env:MAIL_USERNAME = "your.name@gmail.com"     # Gmail-адреса
+$env:MAIL_PASSWORD = "abcdefghijklmnop"        # 16-символьний App Password, без пробілів
+$env:MAIL_TO       = "your.name@gmail.com"     # кому надсилати (необов'язково)
+mvn -pl web spring-boot:run
 ```
 
-Відкрити: http://localhost:8080/books, http://localhost:8080/books?lang=en, http://localhost:8080/books/add
+Без цих змінних застосунок працює, але листи не надсилаються (повідомлення «пошту не налаштовано»).
+Mailtrap замість Gmail: додатково `MAIL_HOST=sandbox.smtp.mailtrap.io`, `MAIL_PORT=2525`, логін/пароль з Mailtrap.
+
+## Збірка та запуск
+
+```bash
+mvn clean install
+mvn -pl web spring-boot:run
+```
+
+- http://localhost:8080/books — каталог; http://localhost:8080/books/add — форма (після збереження → лист)
+- http://localhost:8080/books/1/mail-preview — як виглядає лист (FreeMarker), без надсилання
+- у лозі: `Email sent to ... with subject 'Нова книга в каталозі: ...'` або `Failed to send email ...`
+
+Логотип у листі завантажується з
+`https://raw.githubusercontent.com/michael868-maker/MPF_Kolpakov/main/web/src/main/resources/static/img/logo.png`,
+тому він з'явиться після push у публічний репозиторій.
 
 ## Версії
 
-JDK 17, Maven 3.9.x, Spring Boot 3.3.4 (Spring MVC 6.1, Thymeleaf 3.1, Hibernate Validator 8), H2 2.2.224, JUnit 5, ArchUnit 1.3.0.
+JDK 17, Spring Boot 3.3.4 (Spring MVC 6.1, Thymeleaf 3.1, FreeMarker 2.3.33, Jakarta Mail / Angus Mail 2.0), H2 2.2.224, JUnit 5 + Mockito, ArchUnit 1.3.0.

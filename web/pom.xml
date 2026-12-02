@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MPF_Kolpakov/web/pom.xml : Spring MVC + Thymeleaf (server-side HTML), embedded Tomcat, executable jar -->
+<!-- MPF_Kolpakov/web/pom.xml : Spring MVC + Thymeleaf pages + FreeMarker e-mails, embedded Tomcat, executable jar -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -35,6 +35,16 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-thymeleaf</artifactId>
+    </dependency>
+    <!-- FreeMarker: HTML templates for e-mails (web pages stay on Thymeleaf) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-freemarker</artifactId>
+    </dependency>
+    <!-- JavaMailSender + SMTP (Gmail) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
     </dependency>
     <!-- Bean Validation (@NotBlank, @Size...) for form binding -->
     <dependency>

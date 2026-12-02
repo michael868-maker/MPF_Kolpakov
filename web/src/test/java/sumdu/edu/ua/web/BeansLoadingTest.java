@@ -45,6 +45,15 @@ class BeansLoadingTest {
   }
 
   @Test
+  void freemarkerIsConfiguredOnlyForEmails() {
+    assertTrue(context.containsBean("emailFreemarkerConfiguration"), "EmailFreemarkerConfig bean");
+    assertTrue(context.getBeansOfType(org.springframework.web.servlet.view.freemarker.FreeMarkerViewResolver.class)
+        .isEmpty(), "spring.freemarker.enabled=false: pages are rendered by Thymeleaf only");
+    assertNotNull(context.getBean(org.springframework.mail.javamail.JavaMailSender.class),
+        "JavaMailSender is auto-configured from spring.mail.*");
+  }
+
+  @Test
   void localeResolverIsCookieBased() {
     assertTrue(context.getBean("localeResolver", LocaleResolver.class) instanceof CookieLocaleResolver,
         "LanguageConfig.localeResolver replaces the default one");

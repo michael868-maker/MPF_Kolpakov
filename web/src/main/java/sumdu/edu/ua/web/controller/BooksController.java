@@ -22,6 +22,7 @@ import sumdu.edu.ua.core.service.BookService;
 import sumdu.edu.ua.core.service.CommentService;
 import sumdu.edu.ua.web.form.BookForm;
 import sumdu.edu.ua.web.form.CommentView;
+import sumdu.edu.ua.web.mail.MailService;
 
 /**
  * MVC controller: methods put data into Model and return a view name;
@@ -36,11 +37,14 @@ public class BooksController {
   private final BookService bookService;
   private final CommentService commentService;
   private final AppProperties props;
+  private final MailService mailService;
 
-  public BooksController(BookService bookService, CommentService commentService, AppProperties props) {
+  public BooksController(BookService bookService, CommentService commentService,
+                         AppProperties props, MailService mailService) {
     this.bookService = bookService;
     this.commentService = commentService;
     this.props = props;
+    this.mailService = mailService;
   }
 
   /**
@@ -89,11 +93,29 @@ public class BooksController {
       Book saved = bookService.add(form.getTitle(), form.getAuthor(), form.getPubYear());
       log.info("Book created: id={}, title='{}'", saved.getId(), saved.getTitle());
       redirect.addFlashAttribute("flashKey", "flash.bookAdded");
+      redirect.addFlashAttribute("mailKey", notifyAboutNewBook(saved));
       return "redirect:/books";
     } catch (ValidationException e) {
       // business rule from core (e.g. year in the future) -> global form error
       result.reject("error.bookInvalid", new Object[] {e.getMessage()}, e.getMessage());
       return "book-form";
+    }
+  }
+
+  /**
+   * Sends the "new book" letter. A mail problem must not break adding the book,
+   * so the result is only reported to the user as a flash message.
+   */
+  private String notifyAboutNewBook(Book book) {
+    if (!mailService.isEnabled()) {
+      log.warn("E-mail is not configured (MAIL_USERNAME is empty), letter about book {} not sent", book.getId());
+      return "flash.mailDisabled";
+    }
+    try {
+      mailService.sendNewBookEmail(book);
+      return "flash.mailSent";
+    } catch (RuntimeException e) {
+      return "flash.mailFailed";
     }
   }
 

@@ -83,7 +83,9 @@ class ThymeleafPagesTest {
             .param("pubYear", "2022"))
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl("/books"))
-        .andExpect(flash().attribute("flashKey", "flash.bookAdded"));
+        .andExpect(flash().attribute("flashKey", "flash.bookAdded"))
+        // no MAIL_USERNAME in tests -> letter is skipped, the book is still saved
+        .andExpect(flash().attribute("mailKey", "flash.mailDisabled"));
 
     mvc.perform(get("/books").param("q", "Spring in Action"))
         .andExpect(content().string(containsString("Craig Walls")));
@@ -121,6 +123,16 @@ class ThymeleafPagesTest {
     mvc.perform(post("/books/1/comments/1/delete"))
         .andExpect(redirectedUrl("/books/1"))
         .andExpect(flash().attribute("errorKey", "error.commentTooOld"));
+  }
+
+  @Test
+  void mailPreviewIsRenderedByFreemarker() throws Exception {
+    mvc.perform(get("/books/1/mail-preview"))
+        .andExpect(status().isOk())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+        .andExpect(content().string(containsString("Кобзар")))
+        .andExpect(content().string(containsString("Раритетне видання!")))
+        .andExpect(content().string(containsString("BookApp &copy;")));
   }
 
   @Test

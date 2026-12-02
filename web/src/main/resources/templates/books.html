@@ -8,6 +8,8 @@
   <h1 th:text="#{title.books}">Каталог книг</h1>
 
   <div class="flash ok" th:if="${flashKey}" th:text="#{${flashKey}}">Saved</div>
+  <div class="flash" th:if="${mailKey}" th:classappend="${mailKey == 'flash.mailSent'} ? 'ok' : 'err'"
+       th:text="#{${mailKey}}">Mail sent</div>
 
   <form class="search" method="get" th:action="@{/books}">
     <input name="q" th:value="${q}" th:placeholder="#{search.placeholder}">

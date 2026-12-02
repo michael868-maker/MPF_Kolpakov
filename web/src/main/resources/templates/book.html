@@ -11,6 +11,8 @@
   <p><i th:text="${book.author}">Author</i>, <span th:text="${book.pubYear}">1900</span></p>
 
   <div class="flash ok" th:if="${flashKey}" th:text="#{${flashKey}}">Saved</div>
+  <div class="flash" th:if="${mailKey}" th:classappend="${mailKey == 'flash.mailSent'} ? 'ok' : 'err'"
+       th:text="#{${mailKey}}">Mail sent</div>
   <div class="flash err" th:if="${errorKey}">
     <span th:text="#{${errorKey}}">Error</span>
     <span class="muted" th:if="${errorDetail}" th:text="'(' + ${errorDetail} + ')'"></span>
@@ -31,6 +33,14 @@
     </li>
   </ul>
   <p class="muted" th:text="#{comments.rule}">Rule</p>
+
+  <h2 th:text="#{mail.title}">E-mail</h2>
+  <p>
+    <a th:href="@{/books/{id}/mail-preview(id=${book.id})}" target="_blank" th:text="#{mail.preview}">Preview</a>
+  </p>
+  <form method="post" th:action="@{/books/{id}/mail(id=${book.id})}">
+    <button class="button" type="submit" th:text="#{mail.send}">Send</button>
+  </form>
 
   <h2 th:text="#{comments.add}">Add comment</h2>
   <form class="card" method="post" th:action="@{/books/{id}/comments(id=${book.id})}">
