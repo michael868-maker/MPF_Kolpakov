@@ -41,11 +41,20 @@ class WebArchitectureTest {
   }
 
   @Test
+  void noJdbcInAnyModule() {
+    noClasses()
+        .should().dependOnClassesThat().resideInAnyPackage("java.sql..", "javax.sql..")
+        .because("all data access goes through JPA repositories")
+        .check(all);
+  }
+
+  @Test
   void coreShouldNotDependOnServletJdbcOrSpring() {
     noClasses()
         .that().resideInAPackage("sumdu.edu.ua.core..")
         .should().dependOnClassesThat().resideInAnyPackage(
-            "jakarta.servlet..", "java.sql..", "javax.sql..", "org.h2..", "org.springframework..")
+            "jakarta.servlet..", "java.sql..", "javax.sql..", "org.h2..", "org.springframework..",
+            "jakarta.persistence..", "org.hibernate..")
         .check(all);
   }
 }

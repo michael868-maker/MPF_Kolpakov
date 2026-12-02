@@ -17,12 +17,14 @@ public class CommentView {
   private final String author;
   private final String text;
   private final String createdAt;
+  private final Long userId;
 
   public CommentView(Comment comment) {
     this.id = comment.getId();
     this.author = comment.getAuthor();
     this.text = comment.getText();
     this.createdAt = FORMAT.format(comment.getCreatedAt());
+    this.userId = comment.getUserId();
   }
 
   public long getId() {
@@ -39,5 +41,12 @@ public class CommentView {
 
   public String getCreatedAt() {
     return createdAt;
+  }
+
+  /**
+   * Null when the comment is not linked to a registered user.
+   */
+  public Long getUserId() {
+    return userId;
   }
 }

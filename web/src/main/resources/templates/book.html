@@ -23,7 +23,10 @@
 
   <ul class="comments" th:unless="${#lists.isEmpty(comments)}">
     <li th:each="c : ${comments}">
-      <b th:text="${c.author} + ':'">Author:</b>
+      <b th:if="${c.userId == null}" th:text="${c.author} + ':'">Author:</b>
+      <b th:unless="${c.userId == null}">
+        <a th:href="@{/users/{id}/comments(id=${c.userId})}" th:text="${c.author}">user</a>:
+      </b>
       <span th:text="${c.text}">Text</span>
       <span class="muted" th:text="${c.createdAt}">01.12.2026 10:00</span>
       <form class="inline" method="post"
@@ -44,7 +47,10 @@
 
   <h2 th:text="#{comments.add}">Add comment</h2>
   <form class="card" method="post" th:action="@{/books/{id}/comments(id=${book.id})}">
-    <input name="author" th:placeholder="#{comments.author}" required maxlength="64">
+    <label for="author" th:text="#{comments.user}">User</label>
+    <select id="author" name="author" required>
+      <option th:each="u : ${users}" th:value="${u.username}" th:text="${u.username}">student</option>
+    </select>
     <textarea name="text" rows="3" th:placeholder="#{comments.text}" required maxlength="1000"></textarea>
     <div><button class="button" type="submit" th:text="#{form.add}">Add</button></div>
   </form>

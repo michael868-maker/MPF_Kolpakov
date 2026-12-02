@@ -1,35 +1,27 @@
-# MPF_Kolpakov — Лабораторна 7: FreeMarker + HTML-листи через Gmail SMTP
+# MPF_Kolpakov — Лабораторна 8: JPA / Hibernate, Flyway, користувачі
 
-Сторінки застосунку, як і в Лаб 6, рендерить Thymeleaf. FreeMarker використовується лише для HTML-листів:
-після додавання книги через форму `/books/add` адміністратор отримує лист «Нова книга в каталозі».
+Шар доступу до даних переведено з JDBC на JPA/Hibernate і Spring Data JPA, схемою БД керує Flyway.
+Додано сутність користувача та сторінку коментарів користувача.
 
-Історія: Лаб 1 — тег `lab1`, Лаб 2 — `lab2`, Лаб 3 — гілка `lab3-javalin`, Лаб 4 — `lab4`, Лаб 5 — `lab5`, Лаб 6 — `lab6`, Лаб 7 — `main`.
+Історія: Лаб 1 — тег `lab1`, Лаб 2 — `lab2`, Лаб 3 — гілка `lab3-javalin`, Лаб 4 — `lab4`, Лаб 5 — `lab5`, Лаб 6 — `lab6`, Лаб 7 — `lab7`, Лаб 8 — `main`.
 
-## Що додано (модуль web)
+## Модулі
 
-| Файл | Призначення |
+| Модуль | Вміст |
 |---|---|
-| `config/EmailFreemarkerConfig` | окрема `freemarker.template.Configuration` для листів: `classpath:/mail-templates/`, UTF-8, HTML-екранування |
-| `config/AppMailProperties` | `app.mail.*`: отримувач, адреса застосунку, URL логотипу, рік «раритетності» |
-| `web/mail/EmailTemplateProcessor` | шаблон + модель → HTML |
-| `web/mail/MailService` | модель листа, рендеринг, відправка через `JavaMailSender` (`MimeMessageHelper`, HTML) |
-| `web/controller/BooksController` | після збереження книги викликає `MailService` (помилка пошти не ламає додавання) |
-| `web/controller/BookMailController` | `GET /books/{id}/mail-preview` — лист у браузері; `POST /books/{id}/mail` — надіслати лист про будь-яку книгу |
-| `resources/mail-templates/new_book.ftl` | лист: змінні, `<#if>` «Раритетне видання!», `<#list>` відгуків, дата `yyyy-MM-dd HH:mm`, кнопка |
-| `resources/mail-templates/layout/header.ftl`, `footer.ftl` | логотип (raw GitHub URL), панель, футер «BookApp © рік» |
-| `resources/static/img/logo.png` | логотип, який лист завантажує з GitHub |
+| `core` | доменні моделі `Book`, `Comment` (+ `userId`), `User`; порти `CatalogRepositoryPort`, `CommentRepositoryPort`, `UserRepositoryPort`; сервіси `BookService`, `CommentService` (+ `getCommentsByUser`), `UserService` — без JPA і Spring |
+| `persistence` | `jpa/entity`: `BookEntity`, `UserEntity`, `CommentEntity` (зв'язки One-To-Many / Many-To-One); `jpa/repository`: `BookJpaRepository`, `UserJpaRepository`, `CommentJpaRepository` (Spring Data); `jpa/adapter`: реалізації портів з `@Transactional`; `db/migration`: Flyway |
+| `web` | Thymeleaf-сторінки, `UserController` (`/users`, `/users/{id}/comments`), `PersistenceConfig` (`@EnableJpaRepositories`, `@EntityScan`) |
 
-## Налаштування пошти (секрети — лише в змінних середовища)
+JDBC-код (`Db`, `DbInit`, `Jdbc*Repository`, `schema.sql`) видалено; ArchUnit перевіряє, що жоден клас не використовує `java.sql`.
 
-```powershell
-$env:MAIL_USERNAME = "your.name@gmail.com"     # Gmail-адреса
-$env:MAIL_PASSWORD = "abcdefghijklmnop"        # 16-символьний App Password, без пробілів
-$env:MAIL_TO       = "your.name@gmail.com"     # кому надсилати (необов'язково)
-mvn -pl web spring-boot:run
-```
+## Схема БД (Flyway)
 
-Без цих змінних застосунок працює, але листи не надсилаються (повідомлення «пошту не налаштовано»).
-Mailtrap замість Gmail: додатково `MAIL_HOST=sandbox.smtp.mailtrap.io`, `MAIL_PORT=2525`, логін/пароль з Mailtrap.
+| Міграція | Що робить |
+|---|---|
+| `V1__init.sql` | таблиці `books`, `comments`, FK `comments.book_id → books.id ON DELETE CASCADE` |
+| `V2__users.sql` | таблиця `users` (unique `username`), колонка `comments.user_id`, FK `ON DELETE SET NULL` |
+| `V3__seed_data.sql` | 12 книг, 3 користувачі (`admin`, `student`, `reader`), 6 коментарів |
 
 ## Збірка та запуск
 
@@ -38,14 +30,27 @@ mvn clean install
 mvn -pl web spring-boot:run
 ```
 
-- http://localhost:8080/books — каталог; http://localhost:8080/books/add — форма (після збереження → лист)
-- http://localhost:8080/books/1/mail-preview — як виглядає лист (FreeMarker), без надсилання
-- у лозі: `Email sent to ... with subject 'Нова книга в каталозі: ...'` або `Failed to send email ...`
+- http://localhost:8080/books — каталог
+- http://localhost:8080/users — користувачі; http://localhost:8080/users/2/comments — коментарі `student`
+- http://localhost:8080/h2-console — JDBC URL `jdbc:h2:file:./data/bookapp`, user `sa`, пароль порожній
 
-Логотип у листі завантажується з
-`https://raw.githubusercontent.com/michael868-maker/MPF_Kolpakov/main/web/src/main/resources/static/img/logo.png`,
-тому він з'явиться після push у публічний репозиторій.
+У консолі: `Successfully applied 3 migrations` (Flyway) і SQL-запити Hibernate (`spring.jpa.show-sql=true`).
+
+Нова БД — файл `web/data/bookapp.mv.db` (стара `library` не має історії Flyway і більше не використовується).
+
+## Налаштування
+
+```properties
+spring.jpa.hibernate.ddl-auto=none        # схемою керує Flyway
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.flyway.enabled=true
+spring.flyway.locations=classpath:db/migration
+spring.h2.console.enabled=true
+```
+
+Пошта (Лаб 7) — як і раніше через змінні `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_TO`.
 
 ## Версії
 
-JDK 17, Spring Boot 3.3.4 (Spring MVC 6.1, Thymeleaf 3.1, FreeMarker 2.3.33, Jakarta Mail / Angus Mail 2.0), H2 2.2.224, JUnit 5 + Mockito, ArchUnit 1.3.0.
+JDK 17, Spring Boot 3.3.4 (Spring Data JPA, Hibernate 6.5, Flyway 10), H2 2.2.224, Thymeleaf 3.1, FreeMarker 2.3.33, JUnit 5, ArchUnit 1.3.0.

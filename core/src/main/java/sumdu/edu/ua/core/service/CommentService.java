@@ -12,6 +12,7 @@ import sumdu.edu.ua.core.port.CommentRepositoryPort;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Business rules for comments: validation and "delete only within 24 hours".
@@ -72,6 +73,14 @@ public class CommentService {
     }
     comments.delete(bookId, commentId);
     return comment;
+  }
+
+  /**
+   * Comments written by a registered user (for the user's page).
+   */
+  public List<Comment> getCommentsByUser(long userId) {
+    requireId(userId, "user id");
+    return comments.findByUserId(userId);
   }
 
   private void requireBook(long bookId) {

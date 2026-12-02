@@ -12,13 +12,22 @@ public class Comment {
   private final String author;
   private final String text;
   private final Instant createdAt;
+  private final Long userId;
 
   public Comment(long id, long bookId, String author, String text, Instant createdAt) {
+    this(id, bookId, author, text, createdAt, null);
+  }
+
+  /**
+   * userId is null for comments not linked to a registered user.
+   */
+  public Comment(long id, long bookId, String author, String text, Instant createdAt, Long userId) {
     this.id = id;
     this.bookId = bookId;
     this.author = author;
     this.text = text;
     this.createdAt = createdAt;
+    this.userId = userId;
   }
 
   public long getId() {
@@ -39,5 +48,9 @@ public class Comment {
 
   public Instant getCreatedAt() {
     return createdAt;
+  }
+
+  public Long getUserId() {
+    return userId;
   }
 }

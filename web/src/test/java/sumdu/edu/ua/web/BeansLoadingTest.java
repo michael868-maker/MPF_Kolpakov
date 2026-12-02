@@ -74,9 +74,11 @@ class BeansLoadingTest {
   @Test
   void repositoriesAndSchemaAreLoaded() {
     Object bookRepo = context.getBean(CatalogRepositoryPort.class);
-    assertEquals("JdbcBookRepository", AopUtils.getTargetClass(bookRepo).getSimpleName(),
-        "@Repository bean must implement CatalogRepositoryPort");
-    assertEquals(12, bookService.search(null, 0, 20, null).getTotal(), "schema.sql inserts 12 demo books");
+    assertEquals("JpaCatalogRepositoryAdapter", AopUtils.getTargetClass(bookRepo).getSimpleName(),
+        "JPA adapter implements CatalogRepositoryPort");
+    assertEquals(12, bookService.search(null, 0, 20, null).getTotal(), "Flyway V3 inserts 12 demo books");
+    assertEquals(3, context.getBean(org.flywaydb.core.Flyway.class).info().applied().length,
+        "Flyway applied V1, V2, V3");
     assertEquals(10, props.defaultPageSize(), "app.default-page-size from application.properties");
   }
 }

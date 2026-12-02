@@ -22,7 +22,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Pages rendered by Thymeleaf: list, form binding, conditional elements, i18n, error page.
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lab6pages;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:lab6pages;DB_CLOSE_DELAY=-1",
+        // tests never send real e-mails, even if MAIL_USERNAME is set in the shell
+        "spring.mail.username=",
+        "app.mail.admin="
+})
 @AutoConfigureMockMvc
 class ThymeleafPagesTest {
 
@@ -133,6 +138,29 @@ class ThymeleafPagesTest {
         .andExpect(content().string(containsString("Кобзар")))
         .andExpect(content().string(containsString("Раритетне видання!")))
         .andExpect(content().string(containsString("BookApp &copy;")));
+  }
+
+  @Test
+  void usersPageListsUsers() throws Exception {
+    mvc.perform(get("/users").header(HttpHeaders.ACCEPT_LANGUAGE, UK))
+        .andExpect(status().isOk())
+        .andExpect(view().name("users"))
+        .andExpect(content().string(containsString("student")))
+        .andExpect(content().string(containsString("reader")));
+  }
+
+  @Test
+  void userCommentsPageShowsCommentsWithBooks() throws Exception {
+    // users from Flyway V3: 1 admin, 2 student, 3 reader
+    mvc.perform(get("/users/2/comments").header(HttpHeaders.ACCEPT_LANGUAGE, UK))
+        .andExpect(status().isOk())
+        .andExpect(view().name("user-comments"))
+        .andExpect(model().attribute("username", "student"))
+        .andExpect(content().string(containsString("Класика, яку варто перечитувати")))
+        .andExpect(content().string(containsString("Clean Code")));
+
+    mvc.perform(get("/users/999/comments"))
+        .andExpect(status().isNotFound());
   }
 
   @Test

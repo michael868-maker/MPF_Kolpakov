@@ -97,6 +97,18 @@ class CommentServiceTest {
   }
 
   @Test
+  void findsCommentsOfUser() {
+    comments.save(new Comment(20, 1, "student", "Mine", NOW, 7L));
+    comments.save(new Comment(21, 2, "reader", "Not mine", NOW, 8L));
+
+    List<Comment> result = service.getCommentsByUser(7);
+
+    assertEquals(1, result.size(), "Only comments of user 7");
+    assertEquals("Mine", result.get(0).getText(), "Comment text");
+    assertThrows(ValidationException.class, () -> service.getCommentsByUser(0), "user id must be positive");
+  }
+
+  @Test
   void addToMissingBookIsNotFound() {
     assertThrows(NotFoundException.class, () -> service.add(99, "Ivan", "text"),
         "Book 99 does not exist");
@@ -137,6 +149,17 @@ class CommentServiceTest {
     @Override
     public boolean delete(long bookId, long commentId) {
       return data.remove(commentId) != null;
+    }
+
+    @Override
+    public List<Comment> findByUserId(long userId) {
+      List<Comment> result = new ArrayList<>();
+      for (Comment c : data.values()) {
+        if (c.getUserId() != null && c.getUserId() == userId) {
+          result.add(c);
+        }
+      }
+      return result;
     }
   }
 

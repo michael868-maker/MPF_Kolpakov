@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(${username})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+  <p><a th:href="@{/users}" th:text="#{users.back}">Back to users</a></p>
+
+  <h1 th:text="#{userComments.title(${username})}">Comments of user: student</h1>
+  <p class="muted" th:text="#{userComments.role(${user.role}, ${#lists.size(comments)})}">Role: USER</p>
+
+  <p class="empty" th:if="${#lists.isEmpty(comments)}" th:text="#{userComments.empty}">No comments</p>
+
+  <ul class="comments" th:unless="${#lists.isEmpty(comments)}">
+    <li th:each="c : ${comments}">
+      <p class="muted"><strong th:text="${c.createdAt}">01.12.2026 10:00</strong></p>
+      <p th:text="${c.text}">Text</p>
+      <p>
+        <span th:text="#{userComments.book}">Book</span>:
+        <a th:href="@{/books/{id}(id=${c.bookId})}" th:text="${c.bookTitle}">Book title</a>
+      </p>
+      <hr>
+    </li>
+  </ul>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

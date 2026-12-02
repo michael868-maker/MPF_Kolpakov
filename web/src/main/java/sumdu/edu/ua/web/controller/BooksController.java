@@ -20,6 +20,7 @@ import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.exception.ValidationException;
 import sumdu.edu.ua.core.service.BookService;
 import sumdu.edu.ua.core.service.CommentService;
+import sumdu.edu.ua.core.service.UserService;
 import sumdu.edu.ua.web.form.BookForm;
 import sumdu.edu.ua.web.form.CommentView;
 import sumdu.edu.ua.web.mail.MailService;
@@ -38,13 +39,15 @@ public class BooksController {
   private final CommentService commentService;
   private final AppProperties props;
   private final MailService mailService;
+  private final UserService userService;
 
   public BooksController(BookService bookService, CommentService commentService,
-                         AppProperties props, MailService mailService) {
+                         AppProperties props, MailService mailService, UserService userService) {
     this.bookService = bookService;
     this.commentService = commentService;
     this.props = props;
     this.mailService = mailService;
+    this.userService = userService;
   }
 
   /**
@@ -128,6 +131,7 @@ public class BooksController {
     Page<Comment> comments = commentService.list(id, null, null, 0, 50);
     model.addAttribute("book", book);
     model.addAttribute("comments", comments.getItems().stream().map(CommentView::new).toList());
+    model.addAttribute("users", userService.findAll());   // authors for the comment form
     return "book";
   }
 }

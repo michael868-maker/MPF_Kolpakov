@@ -5,6 +5,7 @@ import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Contract for comment storage. Implemented in the persistence module.
@@ -30,4 +31,9 @@ public interface CommentRepositoryPort {
    * Returns true when a row was deleted.
    */
   boolean delete(long bookId, long commentId);
+
+  /**
+   * All comments of a registered user, newest first.
+   */
+  List<Comment> findByUserId(long userId);
 }

@@ -51,11 +51,7 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
-    <!-- auto-configured DataSource (HikariCP) + schema.sql on start -->
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-jdbc</artifactId>
-    </dependency>
+    <!-- JPA, Flyway and the H2 driver come transitively from the persistence module -->
 
     <!-- @SpringBootTest + MockMvc -->
     <dependency>
