@@ -68,4 +68,16 @@ class CoreArchitectureTest {
         .should().bePublic()
         .check(core);
   }
+
+  /**
+   * Lab 10: own business exceptions live in core.exception and are unchecked (no throws clauses).
+   */
+  @Test
+  void exceptionsAreUncheckedAndLiveInExceptionPackage() {
+    classes()
+        .that().haveSimpleNameEndingWith("Exception")
+        .should().resideInAPackage("sumdu.edu.ua.core.exception..")
+        .andShould().beAssignableTo(RuntimeException.class)
+        .check(core);
+  }
 }

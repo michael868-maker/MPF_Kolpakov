@@ -5,11 +5,11 @@
 <header th:replace="~{fragments/header :: header}"></header>
 
 <main>
-  <!-- used by ErrorPageAdvice and by Spring Boot's BasicErrorController (unknown URLs) -->
+  <!-- used by ErrorPageAdvice (500), by /error-page after a redirect (400 / 409) and by Spring Boot -->
   <h1 th:text="${status} + ' ' + ${error}">404 Not Found</h1>
   <p th:if="${messageKey}" th:text="#{${messageKey}}">Not found</p>
   <p th:unless="${messageKey}" th:text="#{error.generic}">Something went wrong</p>
-  <p class="muted" th:if="${detail}" th:text="${detail}">Detail</p>
+  <p class="flash err" th:if="${detail}" th:text="${detail}">Detail</p>
   <p class="muted" th:text="${path}">/path</p>
   <p><a class="button" th:href="@{/books}" th:text="#{book.back}">Back</a></p>
 </main>

@@ -3,7 +3,7 @@ package sumdu.edu.ua.core.service;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
-import sumdu.edu.ua.core.exception.NotFoundException;
+import sumdu.edu.ua.core.exception.BookNotFoundException;
 import sumdu.edu.ua.core.exception.ValidationException;
 import sumdu.edu.ua.core.port.CatalogRepositoryPort;
 
@@ -45,7 +45,7 @@ public class BookService {
     requireId(id, "book id");
     Book book = repo.findById(id);
     if (book == null) {
-      throw new NotFoundException("Book " + id + " not found");
+      throw new BookNotFoundException(id);
     }
     return book;
   }
@@ -62,7 +62,7 @@ public class BookService {
     String cleanAuthor = requireText(author, "author", AUTHOR_MAX);
     Book updated = repo.update(id, cleanTitle, cleanAuthor, requireYear(pubYear));
     if (updated == null) {
-      throw new NotFoundException("Book " + id + " not found");
+      throw new BookNotFoundException(id);
     }
     return updated;
   }
@@ -70,7 +70,7 @@ public class BookService {
   public void delete(long id) {
     requireId(id, "book id");
     if (!repo.delete(id)) {
-      throw new NotFoundException("Book " + id + " not found");
+      throw new BookNotFoundException(id);
     }
   }
 

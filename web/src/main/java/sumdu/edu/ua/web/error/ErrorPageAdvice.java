@@ -3,22 +3,30 @@ package sumdu.edu.ua.web.error;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.FlashMap;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.support.RequestContextUtils;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import sumdu.edu.ua.core.exception.BusinessRuleException;
 import sumdu.edu.ua.core.exception.NotFoundException;
 import sumdu.edu.ua.core.exception.ValidationException;
 
 /**
- * Errors from controllers -> error pages with the right HTTP status and a localized text:
- * error/404.html, error/403.html (access denied by @PreAuthorize), error.html for the rest.
+ * Exception handler for the MVC (HTML) controllers:
+ *  - invalid input / business rule -> redirect to /error-page with the message (flash attributes);
+ *  - not found -> error/404.html (404), access denied by @PreAuthorize -> error/403.html (403),
+ *  - anything else -> error.html (500).
+ * JSON controllers are handled earlier by GlobalApiExceptionHandler (HIGHEST_PRECEDENCE).
  */
 @ControllerAdvice
+@Order(Ordered.LOWEST_PRECEDENCE)
 public class ErrorPageAdvice {
 
   private static final Logger log = LoggerFactory.getLogger(ErrorPageAdvice.class);
@@ -28,14 +36,24 @@ public class ErrorPageAdvice {
     return notFoundPage(e.getMessage(), req);
   }
 
-  @ExceptionHandler({ValidationException.class, MethodArgumentTypeMismatchException.class})
-  public ModelAndView badRequest(Exception e, HttpServletRequest req) {
-    return page(HttpStatus.BAD_REQUEST, "error.badRequest", e.getMessage(), req);
+  /**
+   * Lab 10 (+20%): invalid input on an HTML page -> redirect to /error-page with a message for the user.
+   * The data survives the redirect as flash attributes (shown once).
+   */
+  @ExceptionHandler(ValidationException.class)
+  public ModelAndView badRequest(ValidationException e, HttpServletRequest req) {
+    return redirectToErrorPage(HttpStatus.BAD_REQUEST, "error.badRequest", e.getMessage(), req);
+  }
+
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  public ModelAndView badParameter(MethodArgumentTypeMismatchException e, HttpServletRequest req) {
+    return redirectToErrorPage(HttpStatus.BAD_REQUEST, "error.badRequest",
+        "Некоректне значення параметра '" + e.getName() + "': " + e.getValue(), req);
   }
 
   @ExceptionHandler(BusinessRuleException.class)
   public ModelAndView conflict(BusinessRuleException e, HttpServletRequest req) {
-    return page(HttpStatus.CONFLICT, "error.conflict", e.getMessage(), req);
+    return redirectToErrorPage(HttpStatus.CONFLICT, "error.conflict", e.getMessage(), req);
   }
 
   /**
@@ -74,11 +92,16 @@ public class ErrorPageAdvice {
     return mav;
   }
 
-  private ModelAndView page(HttpStatus status, String messageKey, String detail, HttpServletRequest req) {
-    log.warn("{} {} -> {}: {}", req.getMethod(), req.getRequestURI(), status.value(), detail);
-    ModelAndView mav = new ModelAndView("error", status);
-    fill(mav, status, messageKey, detail, req);
-    return mav;
+  private ModelAndView redirectToErrorPage(HttpStatus status, String messageKey, String detail,
+                                          HttpServletRequest req) {
+    log.warn("{} {} -> {} (redirect to /error-page): {}", req.getMethod(), req.getRequestURI(), status.value(), detail);
+    FlashMap flash = RequestContextUtils.getOutputFlashMap(req);
+    flash.put("status", status.value());
+    flash.put("error", status.getReasonPhrase());
+    flash.put("messageKey", messageKey);
+    flash.put("detail", detail);
+    flash.put("path", req.getRequestURI());
+    return new ModelAndView("redirect:/error-page");
   }
 
   private void fill(ModelAndView mav, HttpStatus status, String messageKey, String detail, HttpServletRequest req) {

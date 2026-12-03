@@ -1,13 +1,19 @@
 package sumdu.edu.ua.core.service;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.Comment;
-import sumdu.edu.ua.core.domain.Page;
-import sumdu.edu.ua.core.domain.PageRequest;
-import sumdu.edu.ua.core.exception.BusinessRuleException;
-import sumdu.edu.ua.core.exception.NotFoundException;
+import sumdu.edu.ua.core.exception.BookNotFoundException;
+import sumdu.edu.ua.core.exception.CommentNotFoundException;
+import sumdu.edu.ua.core.exception.CommentTooOldException;
+import sumdu.edu.ua.core.exception.InvalidCommentDeleteException;
+import sumdu.edu.ua.core.exception.InvalidCommentTextException;
 import sumdu.edu.ua.core.exception.ValidationException;
 import sumdu.edu.ua.core.port.CatalogRepositoryPort;
 import sumdu.edu.ua.core.port.CommentRepositoryPort;
@@ -16,191 +22,198 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for the "delete only within 24 hours" rule with in-memory fakes.
+ * Unit tests of CommentService: JUnit 5 + Mockito, no database and no Spring.
+ * The repository port is a mock, so only the service logic is tested.
  */
 class CommentServiceTest {
 
-  private static final Instant NOW = Instant.parse("2026-11-28T12:00:00Z");
+  private static final Instant NOW = Instant.parse("2026-12-03T12:00:00Z");
 
-  private FakeComments comments;
+  private CommentRepositoryPort repo;
+  private CatalogRepositoryPort books;
   private CommentService service;
 
   @BeforeEach
   void setUp() {
-    comments = new FakeComments();
-    FakeBooks books = new FakeBooks();
-    books.save(new Book(1, "Кобзар", "Тарас Шевченко", 1840));
-    books.save(new Book(2, "Лісова пісня", "Леся Українка", 1911));
-    service = new CommentService(comments, books, Clock.fixed(NOW, ZoneOffset.UTC));
+    repo = mock(CommentRepositoryPort.class);
+    books = mock(CatalogRepositoryPort.class);
+    service = new CommentService(repo, books, Clock.fixed(NOW, ZoneOffset.UTC));
+  }
+
+  @Nested
+  @DisplayName("delete(bookId, commentId, createdAt)")
+  class Delete {
+
+    @Test
+    void delete_withNegativeIds_throwsInvalidCommentDeleteException() {
+      CommentService lab = new CommentService(repo);   // constructor from the lab example
+
+      InvalidCommentDeleteException e = assertThrows(InvalidCommentDeleteException.class,
+          () -> lab.delete(-1, 0, Instant.now()));
+
+      assertEquals(CommentService.MSG_INVALID_IDS, e.getMessage());
+      verifyNoInteractions(repo);
+    }
+
+    @ParameterizedTest(name = "bookId={0}, commentId={1}")
+    @CsvSource({"0, 1", "1, 0", "-5, 2", "3, -7"})
+    void delete_withNonPositiveId_throwsAndDoesNotCallRepository(long bookId, long commentId) {
+      assertThrows(InvalidCommentDeleteException.class,
+          () -> service.delete(bookId, commentId, NOW.minusSeconds(60)));
+      verifyNoInteractions(repo);
+    }
+
+    @Test
+    void delete_withoutCreatedAt_throwsInvalidCommentDeleteException() {
+      InvalidCommentDeleteException e = assertThrows(InvalidCommentDeleteException.class,
+          () -> service.delete(1, 1, null));
+
+      assertEquals(CommentService.MSG_NO_CREATED_AT, e.getMessage());
+      verifyNoInteractions(repo);
+    }
+
+    @Test
+    void delete_withCreatedAtInFuture_throwsInvalidCommentDeleteException() {
+      assertThrows(InvalidCommentDeleteException.class,
+          () -> service.delete(1, 1, NOW.plus(Duration.ofHours(1))));
+      verifyNoInteractions(repo);
+    }
+
+    @Test
+    void delete_tooOldComment_throwsCommentTooOldException() {
+      Instant twoDaysAgo = NOW.minusSeconds(48 * 3600);
+
+      CommentTooOldException e = assertThrows(CommentTooOldException.class,
+          () -> service.delete(1, 1, twoDaysAgo));
+
+      assertEquals("Коментар створено більше ніж 24 години тому і не може бути видалений", e.getMessage());
+      verifyNoInteractions(repo);
+    }
+
+    @Test
+    void delete_oneSecondAfter24Hours_isTooOld() {
+      assertThrows(CommentTooOldException.class,
+          () -> service.delete(1, 1, NOW.minus(Duration.ofHours(24)).minusSeconds(1)));
+      verifyNoInteractions(repo);
+    }
+
+    @Test
+    void delete_exactly24HoursOld_isStillAllowed() {
+      when(repo.delete(1, 1)).thenReturn(true);
+
+      service.delete(1, 1, NOW.minus(Duration.ofHours(24)));
+
+      verify(repo).delete(1, 1);
+    }
+
+    @Test
+    void delete_validData_callsRepositoryDelete() {
+      when(repo.delete(10, 20)).thenReturn(true);
+      Instant oneHourAgo = NOW.minusSeconds(3600);
+
+      service.delete(10, 20, oneHourAgo);
+
+      verify(repo).delete(10, 20);
+    }
+
+    @Test
+    void delete_missingComment_throwsCommentNotFoundException() {
+      when(repo.delete(1, 99)).thenReturn(false);   // nothing deleted: no such comment in this book
+
+      assertThrows(CommentNotFoundException.class, () -> service.delete(1, 99, NOW.minusSeconds(60)));
+      verify(repo).delete(1, 99);
+    }
+  }
+
+  @Nested
+  @DisplayName("add(bookId, author, text) - +20%: text rules")
+  class Add {
+
+    @BeforeEach
+    void bookExists() {
+      when(books.findById(1)).thenReturn(new Book(1, "Кобзар", "Тарас Шевченко", 1840));
+    }
+
+    @Test
+    void add_validText_savesTrimmedComment() {
+      Comment saved = new Comment(7, 1, "student", "Чудова книга", NOW);
+      when(repo.add(1, "student", "Чудова книга")).thenReturn(saved);
+
+      Comment result = service.add(1, " student ", "  Чудова книга  ");
+
+      assertEquals(7, result.getId());
+      verify(repo).add(1, "student", "Чудова книга");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Купуйте рекламу тут: СПАМ", "best casino ever", "Казино за рогом"})
+    void add_withForbiddenWord_throwsInvalidCommentTextException(String text) {
+      InvalidCommentTextException e = assertThrows(InvalidCommentTextException.class,
+          () -> service.add(1, "student", text));
+
+      assertTrue(e.getMessage().startsWith("Коментар містить заборонене слово"));
+      verify(repo, never()).add(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void add_wordInsideAnotherWord_isAllowed() {
+      // "spamming" is not the forbidden word "spam" (whole words only)
+      when(repo.add(anyLong(), anyString(), anyString())).thenReturn(new Comment(8, 1, "a", "t", NOW));
+
+      service.add(1, "student", "No spamming here");
+
+      verify(repo).add(1, "student", "No spamming here");
+    }
+
+    @Test
+    void add_tooLongText_throwsInvalidCommentTextException() {
+      String longText = "a".repeat(CommentService.TEXT_MAX + 1);
+
+      assertThrows(InvalidCommentTextException.class, () -> service.add(1, "student", longText));
+      verify(repo, never()).add(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void add_blankText_throwsInvalidCommentTextException() {
+      assertThrows(InvalidCommentTextException.class, () -> service.add(1, "student", "   "));
+      verify(repo, never()).add(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void add_blankAuthor_throwsValidationException() {
+      assertThrows(ValidationException.class, () -> service.add(1, " ", "text"));
+      verify(repo, never()).add(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void add_toMissingBook_throwsBookNotFoundException() {
+      when(books.findById(42)).thenReturn(null);
+
+      assertThrows(BookNotFoundException.class, () -> service.add(42, "student", "text"));
+      verifyNoInteractions(repo);
+    }
   }
 
   @Test
-  void deletesFreshComment() {
-    comments.save(new Comment(10, 1, "Ivan", "Hello", NOW.minus(Duration.ofHours(23))));
+  void getCommentsByUser_delegatesToRepository() {
+    Comment c = new Comment(1, 2, "student", "Класика", NOW, 2L);
+    when(repo.findByUserId(2)).thenReturn(List.of(c));
 
-    Comment deleted = service.delete(1, 10);
-
-    assertEquals(10, deleted.getId(), "Deleted comment should be returned");
-    assertNull(comments.findById(10), "Comment should be removed from storage");
-  }
-
-  @Test
-  void deletesCommentExactlyAt24Hours() {
-    comments.save(new Comment(11, 1, "Ivan", "Hello", NOW.minus(Duration.ofHours(24))));
-
-    service.delete(1, 11);
-
-    assertNull(comments.findById(11), "24h old comment is still deletable");
-  }
-
-  @Test
-  void refusesToDeleteCommentOlderThan24Hours() {
-    comments.save(new Comment(12, 1, "Ivan", "Old", NOW.minus(Duration.ofHours(24)).minusSeconds(1)));
-
-    assertThrows(BusinessRuleException.class, () -> service.delete(1, 12),
-        "Comment older than 24h must not be deleted");
-  }
-
-  @Test
-  void deleteOfCommentFromAnotherBookIsNotFound() {
-    comments.save(new Comment(13, 2, "Ivan", "Hello", NOW));
-
-    assertThrows(NotFoundException.class, () -> service.delete(1, 13),
-        "Comment belongs to another book");
-  }
-
-  @Test
-  void addValidatesAuthorAndText() {
-    assertThrows(ValidationException.class, () -> service.add(1, "  ", "text"),
-        "Blank author must be rejected");
-    assertThrows(ValidationException.class, () -> service.add(1, "a".repeat(65), "text"),
-        "Author longer than 64 must be rejected");
-    assertThrows(ValidationException.class, () -> service.add(1, "Ivan", "t".repeat(1001)),
-        "Text longer than 1000 must be rejected");
-  }
-
-  @Test
-  void rejectsNonPositiveIds() {
-    assertThrows(ValidationException.class, () -> service.delete(0, 10), "book id must be positive");
-    assertThrows(ValidationException.class, () -> service.delete(1, -5), "comment id must be positive");
-    assertThrows(ValidationException.class, () -> service.add(-1, "Ivan", "text"), "book id must be positive");
-  }
-
-  @Test
-  void findsCommentsOfUser() {
-    comments.save(new Comment(20, 1, "student", "Mine", NOW, 7L));
-    comments.save(new Comment(21, 2, "reader", "Not mine", NOW, 8L));
-
-    List<Comment> result = service.getCommentsByUser(7);
-
-    assertEquals(1, result.size(), "Only comments of user 7");
-    assertEquals("Mine", result.get(0).getText(), "Comment text");
-    assertThrows(ValidationException.class, () -> service.getCommentsByUser(0), "user id must be positive");
-  }
-
-  @Test
-  void addToMissingBookIsNotFound() {
-    assertThrows(NotFoundException.class, () -> service.add(99, "Ivan", "text"),
-        "Book 99 does not exist");
-  }
-
-  /** In-memory comment storage. */
-  static class FakeComments implements CommentRepositoryPort {
-    private final Map<Long, Comment> data = new HashMap<>();
-    private long nextId = 100;
-
-    void save(Comment c) {
-      data.put(c.getId(), c);
-    }
-
-    @Override
-    public Comment add(long bookId, String author, String text) {
-      Comment c = new Comment(nextId++, bookId, author, text, NOW);
-      save(c);
-      return c;
-    }
-
-    @Override
-    public Page<Comment> list(long bookId, String author, Instant since, PageRequest request) {
-      List<Comment> items = new ArrayList<>();
-      for (Comment c : data.values()) {
-        if (c.getBookId() == bookId) {
-          items.add(c);
-        }
-      }
-      return new Page<>(items, request, items.size());
-    }
-
-    @Override
-    public Comment findById(long commentId) {
-      return data.get(commentId);
-    }
-
-    @Override
-    public boolean delete(long bookId, long commentId) {
-      return data.remove(commentId) != null;
-    }
-
-    @Override
-    public List<Comment> findByUserId(long userId) {
-      List<Comment> result = new ArrayList<>();
-      for (Comment c : data.values()) {
-        if (c.getUserId() != null && c.getUserId() == userId) {
-          result.add(c);
-        }
-      }
-      return result;
-    }
-  }
-
-  /** In-memory book storage. */
-  static class FakeBooks implements CatalogRepositoryPort {
-    private final Map<Long, Book> data = new HashMap<>();
-
-    void save(Book b) {
-      data.put(b.getId(), b);
-    }
-
-    @Override
-    public Page<Book> search(String query, PageRequest request) {
-      return new Page<>(new ArrayList<>(data.values()), request, data.size());
-    }
-
-    @Override
-    public Book findById(long id) {
-      return data.get(id);
-    }
-
-    @Override
-    public Book add(String title, String author, int pubYear) {
-      Book b = new Book(data.size() + 1, title, author, pubYear);
-      save(b);
-      return b;
-    }
-
-    @Override
-    public Book update(long id, String title, String author, int pubYear) {
-      if (!data.containsKey(id)) {
-        return null;
-      }
-      Book b = new Book(id, title, author, pubYear);
-      save(b);
-      return b;
-    }
-
-    @Override
-    public boolean delete(long id) {
-      return data.remove(id) != null;
-    }
+    assertEquals(List.of(c), service.getCommentsByUser(2));
+    assertThrows(ValidationException.class, () -> service.getCommentsByUser(0));
   }
 }

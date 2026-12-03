@@ -17,6 +17,7 @@ public class CommentView {
   private final String author;
   private final String text;
   private final String createdAt;
+  private final String createdAtIso;
   private final Long userId;
 
   public CommentView(Comment comment) {
@@ -24,6 +25,7 @@ public class CommentView {
     this.author = comment.getAuthor();
     this.text = comment.getText();
     this.createdAt = FORMAT.format(comment.getCreatedAt());
+    this.createdAtIso = comment.getCreatedAt().toString();   // e.g. 2026-12-03T10:15:30Z
     this.userId = comment.getUserId();
   }
 
@@ -41,6 +43,13 @@ public class CommentView {
 
   public String getCreatedAt() {
     return createdAt;
+  }
+
+  /**
+   * ISO-8601 instant for the hidden createdAt field of the delete form.
+   */
+  public String getCreatedAtIso() {
+    return createdAtIso;
   }
 
   /**

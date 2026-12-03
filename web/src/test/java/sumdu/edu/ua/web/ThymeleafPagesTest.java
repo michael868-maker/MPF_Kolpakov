@@ -130,10 +130,12 @@ class ThymeleafPagesTest {
         .andExpect(redirectedUrl("/books/2"))
         .andExpect(flash().attribute("flashKey", "flash.commentAdded"));
 
-    // seeded comment #1 is 2 days old -> 24-hour rule
-    mvc.perform(post("/books/1/comments/1/delete").with(csrf()))
-        .andExpect(redirectedUrl("/books/1"))
-        .andExpect(flash().attribute("errorKey", "error.commentTooOld"));
+    // +20%: forbidden word -> InvalidCommentTextException -> message on the book page
+    mvc.perform(post("/books/2/comments").with(user("student").roles("USER")).with(csrf())
+            .param("text", "Найкраще казино тут"))
+        .andExpect(redirectedUrl("/books/2"))
+        .andExpect(flash().attribute("errorKey", "error.commentInvalid"))
+        .andExpect(flash().attribute("errorDetail", "Коментар містить заборонене слово: казино"));
   }
 
   @Test

@@ -17,4 +17,17 @@
   <name>core</name>
 
   <!-- Intentionally no runtime dependencies: pure Java domain layer -->
+  <dependencies>
+    <!-- Mockito: mocks of repository ports in unit tests (version from the Spring Boot BOM) -->
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
 </project>

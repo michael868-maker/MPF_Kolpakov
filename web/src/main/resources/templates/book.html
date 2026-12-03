@@ -37,8 +37,12 @@
       </b>
       <span th:text="${c.text}">Text</span>
       <span class="muted" th:text="${c.createdAt}">01.12.2026 10:00</span>
-      <form class="inline" method="post" sec:authorize="hasRole('ADMIN')"
-            th:action="@{/books/{bookId}/comments/{id}/delete(bookId=${book.id},id=${c.id})}">
+      <!-- Lab 10: deletion goes through CommentService.delete(bookId, commentId, createdAt);
+           rule violations (older than 24 h) come back as 400 + JSON from GlobalApiExceptionHandler -->
+      <form class="inline" method="post" sec:authorize="hasRole('ADMIN')" th:action="@{/comments/delete}">
+        <input type="hidden" name="bookId" th:value="${book.id}">
+        <input type="hidden" name="commentId" th:value="${c.id}">
+        <input type="hidden" name="createdAt" th:value="${c.createdAtIso}">
         <button type="submit" th:text="#{comments.delete}">Delete</button>
       </form>
     </li>

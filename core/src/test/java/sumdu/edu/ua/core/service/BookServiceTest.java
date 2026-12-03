@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  */
 class BookServiceTest {
 
-  private final CommentServiceTest.FakeBooks books = new CommentServiceTest.FakeBooks();
+  private final FakeBooks books = new FakeBooks();
   private final BookService service = new BookService(books);
 
   @Test

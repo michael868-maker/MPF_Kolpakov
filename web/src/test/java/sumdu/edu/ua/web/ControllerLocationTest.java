@@ -81,4 +81,15 @@ class ControllerLocationTest {
         .because("core services are plain classes registered with @Bean")
         .check(all);
   }
+
+  /**
+   * Lab 10: aspects are cross-cutting web infrastructure and live in web.aop.
+   */
+  @Test
+  void aspectsLiveInAopPackage() {
+    classes()
+        .that().areAnnotatedWith(org.aspectj.lang.annotation.Aspect.class)
+        .should().resideInAPackage("sumdu.edu.ua.web.aop..")
+        .check(all);
+  }
 }

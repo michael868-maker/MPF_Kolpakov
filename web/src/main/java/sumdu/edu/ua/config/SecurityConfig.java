@@ -58,11 +58,12 @@ public class SecurityConfig {
             .requestMatchers(antMatcher("/css/**"), antMatcher("/js/**"), antMatcher("/images/**"),
                 antMatcher("/img/**"), antMatcher("/favicon.ico")).permitAll()
             .requestMatchers(antMatcher("/login"), antMatcher("/register"), antMatcher("/confirm")).permitAll()
-            .requestMatchers(antMatcher("/error"), antMatcher("/error/**"), antMatcher("/403")).permitAll()
+            .requestMatchers(antMatcher("/error"), antMatcher("/error/**"), antMatcher("/403"),
+                antMatcher("/error-page")).permitAll()
             // ADMIN: full access (create / edit / delete, mail, H2 console, app info)
             .requestMatchers(antMatcher("/books/add"), antMatcher("/books/*/edit"), antMatcher("/books/*/delete"),
                 antMatcher("/books/*/mail"), antMatcher("/books/*/mail-preview"),
-                antMatcher("/books/*/comments/*/delete"),
+                antMatcher("/comments/delete"),
                 antMatcher("/h2-console/**"), antMatcher("/info")).hasRole("ADMIN")
             // USER and ADMIN: read books, comments, users; write own comments
             .requestMatchers(antMatcher(HttpMethod.POST, "/books/*/comments")).hasAnyRole("USER", "ADMIN")
