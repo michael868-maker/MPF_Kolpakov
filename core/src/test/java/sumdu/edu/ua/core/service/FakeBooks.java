@@ -14,41 +14,41 @@ import java.util.Map;
  */
 class FakeBooks implements CatalogRepositoryPort {
 
-    private final Map<Long, Book> data = new HashMap<>();
+  private final Map<Long, Book> data = new HashMap<>();
 
-    void save(Book b) {
-        data.put(b.getId(), b);
-    }
+  void save(Book b) {
+    data.put(b.getId(), b);
+  }
 
-    @Override
-    public Page<Book> search(String query, PageRequest request) {
-        return new Page<>(new ArrayList<>(data.values()), request, data.size());
-    }
+  @Override
+  public Page<Book> search(String query, PageRequest request) {
+    return new Page<>(new ArrayList<>(data.values()), request, data.size());
+  }
 
-    @Override
-    public Book findById(long id) {
-        return data.get(id);
-    }
+  @Override
+  public Book findById(long id) {
+    return data.get(id);
+  }
 
-    @Override
-    public Book add(String title, String author, int pubYear) {
-        Book b = new Book(data.size() + 1, title, author, pubYear);
-        save(b);
-        return b;
-    }
+  @Override
+  public Book add(String title, String author, int pubYear) {
+    Book b = new Book(data.size() + 1, title, author, pubYear);
+    save(b);
+    return b;
+  }
 
-    @Override
-    public Book update(long id, String title, String author, int pubYear) {
-        if (!data.containsKey(id)) {
-            return null;
-        }
-        Book b = new Book(id, title, author, pubYear);
-        save(b);
-        return b;
+  @Override
+  public Book update(long id, String title, String author, int pubYear) {
+    if (!data.containsKey(id)) {
+      return null;
     }
+    Book b = new Book(id, title, author, pubYear);
+    save(b);
+    return b;
+  }
 
-    @Override
-    public boolean delete(long id) {
-        return data.remove(id) != null;
-    }
+  @Override
+  public boolean delete(long id) {
+    return data.remove(id) != null;
+  }
 }

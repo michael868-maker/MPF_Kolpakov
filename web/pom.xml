@@ -51,6 +51,11 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security</artifactId>
     </dependency>
+    <!-- Actuator: /actuator/health, /actuator/info, /actuator/metrics (health check on Render) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
     <!-- Spring AOP + AspectJ annotations: logging and timing aspects for the service layer -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

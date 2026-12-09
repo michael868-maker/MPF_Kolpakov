@@ -1,11 +1,7 @@
 package sumdu.edu.ua.web.mail;
 
-import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import sumdu.edu.ua.config.AppMailProperties;
 import sumdu.edu.ua.core.domain.Book;
@@ -18,8 +14,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Builds HTML letters with FreeMarker and sends them through SMTP (Gmail):
- * "new book" for the administrator and "confirm your e-mail" for new users.
+ * Builds HTML letters with FreeMarker ("new book" for the administrator, "confirm your e-mail" for new users)
+ * and hands them to a MailTransport: Resend HTTP API on Render or SMTP locally.
  */
 @Service
 public class MailService implements VerificationMailPort {
@@ -28,26 +24,23 @@ public class MailService implements VerificationMailPort {
   private static final String TEMPLATE = "new_book.ftl";
   private static final String SUBJECT = "Нова книга в каталозі: ";
 
-  private final JavaMailSender mailSender;
+  private final MailTransport transport;
   private final EmailTemplateProcessor templateProcessor;
   private final AppMailProperties props;
-  private final String from;
 
-  public MailService(JavaMailSender mailSender,
+  public MailService(MailTransport transport,
                      EmailTemplateProcessor templateProcessor,
-                     AppMailProperties props,
-                     @Value("${spring.mail.username:}") String from) {
-    this.mailSender = mailSender;
+                     AppMailProperties props) {
+    this.transport = transport;
     this.templateProcessor = templateProcessor;
     this.props = props;
-    this.from = from;
   }
 
   /**
-   * Mail is sent only when SMTP login and recipient are configured.
+   * Service letters are sent only when a transport (Resend key or SMTP login) and the recipient are configured.
    */
   public boolean isEnabled() {
-    return from != null && !from.isBlank() && props.admin() != null && !props.admin().isBlank();
+    return transport.isConfigured() && props.admin() != null && !props.admin().isBlank();
   }
 
   /**
@@ -83,7 +76,7 @@ public class MailService implements VerificationMailPort {
   @Override
   public boolean sendVerification(User user, String verificationCode) {
     String link = props.baseUrl() + "/confirm?code=" + verificationCode;
-    if (from == null || from.isBlank()) {
+    if (!transport.isConfigured()) {
       log.warn("Mail is not configured: account '{}' is activated without e-mail confirmation", user.getUsername());
       return false;
     }
@@ -95,23 +88,14 @@ public class MailService implements VerificationMailPort {
       sendHtml(user.getEmail(), "Підтвердження реєстрації в BookApp", templateProcessor.process("verify_account.ftl", model));
       return true;
     } catch (RuntimeException e) {
+      // e.g. Resend without an own domain refuses foreign addresses -> the account is activated at once
+      log.warn("Confirmation letter for '{}' not sent ({}), account is activated without confirmation",
+          user.getUsername(), e.getMessage());
       return false;
     }
   }
 
   public void sendHtml(String to, String subject, String html) {
-    try {
-      MimeMessage message = mailSender.createMimeMessage();
-      MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-      helper.setFrom(from, "BookApp MPF");
-      helper.setTo(to);
-      helper.setSubject(subject);
-      helper.setText(html, true);
-      mailSender.send(message);
-      log.info("Email sent to {} with subject '{}'", to, subject);
-    } catch (Exception e) {
-      log.error("Failed to send email to {}: {}", to, e.getMessage(), e);
-      throw new IllegalStateException("Cannot send email: " + e.getMessage(), e);
-    }
+    transport.send(to, subject, html);
   }
 }

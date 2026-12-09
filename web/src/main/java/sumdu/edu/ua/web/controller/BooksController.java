@@ -158,7 +158,7 @@ public class BooksController {
    */
   private String notifyAboutNewBook(Book book) {
     if (!mailService.isEnabled()) {
-      log.warn("E-mail is not configured (MAIL_USERNAME is empty), letter about book {} not sent", book.getId());
+      log.warn("E-mail is not configured (RESEND_API_KEY / MAIL_USERNAME or APP_MAIL_ADMIN is empty), letter about book {} not sent", book.getId());
       return "flash.mailDisabled";
     }
     try {

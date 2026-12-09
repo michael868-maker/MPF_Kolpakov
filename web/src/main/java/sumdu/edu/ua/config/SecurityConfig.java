@@ -60,6 +60,10 @@ public class SecurityConfig {
             .requestMatchers(antMatcher("/login"), antMatcher("/register"), antMatcher("/confirm")).permitAll()
             .requestMatchers(antMatcher("/error"), antMatcher("/error/**"), antMatcher("/403"),
                 antMatcher("/error-page")).permitAll()
+            // Actuator: health and info are public (Render health check), metrics only for ADMIN
+            .requestMatchers(antMatcher("/actuator/health"), antMatcher("/actuator/health/**"),
+                antMatcher("/actuator/info")).permitAll()
+            .requestMatchers(antMatcher("/actuator/**")).hasRole("ADMIN")
             // ADMIN: full access (create / edit / delete, mail, H2 console, app info)
             .requestMatchers(antMatcher("/books/add"), antMatcher("/books/*/edit"), antMatcher("/books/*/delete"),
                 antMatcher("/books/*/mail"), antMatcher("/books/*/mail-preview"),

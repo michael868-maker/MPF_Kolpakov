@@ -25,7 +25,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * FreeMarker letter rendering and sending without a real SMTP server (JavaMailSender is a mock).
+ * FreeMarker letter rendering and sending through SmtpMailTransport without a real SMTP server
+ * (JavaMailSender is a mock). The Resend transport is tested in ResendMailTransportTest.
  */
 class MailServiceTest {
 
@@ -41,7 +42,7 @@ class MailServiceTest {
     EmailTemplateProcessor processor =
         new EmailTemplateProcessor(new EmailFreemarkerConfig().emailFreemarkerConfiguration());
     AppMailProperties props = new AppMailProperties("admin@example.com", "http://localhost:8080", LOGO, 2000);
-    service = new MailService(sender, processor, props, "bookapp@example.com");
+    service = new MailService(new SmtpMailTransport(sender, "bookapp@example.com"), processor, props);
   }
 
   @Test
@@ -91,7 +92,8 @@ class MailServiceTest {
 
   @Test
   void disabledWithoutCredentials() {
-    MailService noMail = new MailService(sender, null, new AppMailProperties("", "", LOGO, 2000), "");
+    MailService noMail = new MailService(new SmtpMailTransport(sender, ""), null,
+        new AppMailProperties("", "", LOGO, 2000));
     assertFalse(noMail.isEnabled(), "no username -> mail is off");
     assertTrue(service.isEnabled(), "username and admin set -> mail is on");
   }

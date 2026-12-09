@@ -1,4 +1,5 @@
 -- V3: demo data (books, users, comments)
+-- portable SQL: works in PostgreSQL (production) and H2 (tests, local profile)
 
 insert into books(title, author, pub_year) values
   ('Кобзар', 'Тарас Шевченко', 1840),
@@ -23,25 +24,25 @@ insert into users(username, password, role) values
 -- comment #1: two days old and without a user -> demonstrates the 24-hour delete rule
 insert into comments(book_id, author, text, created_at, user_id)
 select b.id, 'Архів', 'Старий відгук (старший за 24 години) - видалити не можна',
-       dateadd('DAY', -2, current_timestamp), null
+       current_timestamp - interval '2' day, null
 from books b where b.title = 'Кобзар';
 
 insert into comments(book_id, author, text, created_at, user_id)
-select b.id, u.username, 'Класика, яку варто перечитувати', dateadd('HOUR', -3, current_timestamp), u.id
+select b.id, u.username, 'Класика, яку варто перечитувати', current_timestamp - interval '3' hour, u.id
 from books b, users u where b.title = 'Кобзар' and u.username = 'student';
 
 insert into comments(book_id, author, text, created_at, user_id)
-select b.id, u.username, 'Must-read for every developer', dateadd('HOUR', -30, current_timestamp), u.id
+select b.id, u.username, 'Must-read for every developer', current_timestamp - interval '30' hour, u.id
 from books b, users u where b.title = 'Clean Code' and u.username = 'student';
 
 insert into comments(book_id, author, text, created_at, user_id)
-select b.id, u.username, 'Дуже корисні поради щодо Java', dateadd('HOUR', -1, current_timestamp), u.id
+select b.id, u.username, 'Дуже корисні поради щодо Java', current_timestamp - interval '1' hour, u.id
 from books b, users u where b.title = 'Effective Java' and u.username = 'reader';
 
 insert into comments(book_id, author, text, created_at, user_id)
-select b.id, u.username, 'Чудова драма-феєрія', dateadd('HOUR', -5, current_timestamp), u.id
+select b.id, u.username, 'Чудова драма-феєрія', current_timestamp - interval '5' hour, u.id
 from books b, users u where b.title = 'Лісова пісня' and u.username = 'reader';
 
 insert into comments(book_id, author, text, created_at, user_id)
-select b.id, u.username, 'Recommended for the course', dateadd('HOUR', -2, current_timestamp), u.id
+select b.id, u.username, 'Recommended for the course', current_timestamp - interval '2' hour, u.id
 from books b, users u where b.title = 'Clean Architecture' and u.username = 'admin';

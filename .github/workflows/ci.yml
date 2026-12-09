@@ -1,0 +1,80 @@
+# CI/CD: every push to "predeploy" is built and tested (with a real PostgreSQL);
+# if everything is green, "predeploy" is fast-forwarded into "deploy", which Render deploys automatically.
+name: Java CI with Maven
+
+on:
+  push:
+    branches: [ "predeploy" ]
+  pull_request:
+    branches: [ "predeploy" ]
+  workflow_dispatch:          # manual start from the Actions tab
+
+permissions:
+  contents: write             # the promote job pushes to the deploy branch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: mpf_labs
+          POSTGRES_USER: mpf_user
+          POSTGRES_PASSWORD: mpf_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U mpf_user -d mpf_labs"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      # PostgresSmokeTest runs only when this variable points to PostgreSQL
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/mpf_labs
+      SPRING_DATASOURCE_USERNAME: mpf_user
+      SPRING_DATASOURCE_PASSWORD: mpf_pass
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build & Test with Maven
+        run: mvn -B clean package --file pom.xml
+
+      - name: Upload web jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-jar
+          path: web/target/web.jar
+          retention-days: 7
+
+  promote-to-deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # only for a push (not for a pull request) and only after a green build
+    if: github.event_name == 'push' && needs.build.result == 'success'
+    steps:
+      - name: Checkout repo with all branches
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git user
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Merge predeploy -> deploy (fast-forward only)
+        run: |
+          git checkout deploy
+          git merge --ff-only origin/predeploy
+          git push origin deploy

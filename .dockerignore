@@ -1,0 +1,8 @@
+# not needed in the build context: build output, local databases, IDE and git files
+**/target/
+**/data/
+.git/
+.github/
+.idea/
+*.iml
+*.md
